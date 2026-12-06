@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI & Robotix Lab 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+/* VOICE: a confident school-lab fit-out proposal, ready to show a principal.
+   IDEA: an architect's dollhouse model on a red presentation board.
+   PICTURE: the lab itself in 3D, walls cut away, every zone clickable.
+   COLOUR and TYPE: lab red #C8102E, signal yellow #FFC20E, white and charcoal; Archivo throughout.
+   LAYOUT: red title band, model + zone panel, then coverage, wallpapers, counts, services. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141416);--ink:light-dark(#1d1d1f,#f1efe9);--mut:light-dark(#5d5d63,#a9a7a0);--line:light-dark(#e6e3dc,#2c2c30);--card:light-dark(#f7f5f0,#1d1d20);--red:#C8102E;--yel:#FFC20E}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;margin-bottom:10px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--mut);max-width:70ch;margin:0 0 22px}
+pre,.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mut);font-weight:600}td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.hero{background:var(--red);color:#fff}
+.hero h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+.hero h1 span{color:var(--yel)}
+.hero p{max-width:70ch;margin:12px 0 22px;color:#ffe3e7;font-size:17px}
+.kpis{display:flex;flex-wrap:wrap;gap:12px 34px}
+.kpis div{font-size:14px;color:#ffd5db}.kpis b{display:block;font-size:28px;color:#fff;font-weight:800;line-height:1.1}
+</style>
+<header class="band hero"><div class="wrap">
+<h1>AI &amp; Robotix <span>Innovation Lab</span></h1>
+<p>A 3D layout for one school lab that runs all eight elective skill areas for Grades 3–9 and the Grade 9 capstone. Each skill area has its own zone, wall graphics and equipment, and a central build area seats a full class.</p>
+<div class="kpis">
+<div><b>12 × 8 m</b>room, 96 m² (about 1,030 sq ft)</div>
+<div><b>36</b>students per batch</div>
+<div><b>11</b>zones</div>
+<div><b>8 + 1</b>skill areas and capstone</div>
+<div><b>4</b>themed walls</div>
+</div>
+<p style="margin:22px 0 0"><a href="index.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:#FFC20E;color:#1d1d1f;font-weight:800;text-decoration:none">Open presenter view (full screen, keyboard and clicker controls)</a></p>
+</div></header>
+
+<style>
+.vband{padding-inline:max(2vw,12px)}
+.stage3d{position:relative;height:min(84vh,920px);min-height:480px;border-radius:14px;overflow:hidden;background:linear-gradient(#eef1f5,#d9dde3)}
+.stage3d:fullscreen{height:100vh;border-radius:0}
+:root[data-theme=dark] .stage3d{background:linear-gradient(#202329,#121316)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .stage3d{background:linear-gradient(#202329,#121316)}}
+.stage3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-weight:600}
+.tools{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;z-index:2;pointer-events:none}
+.tools button{pointer-events:auto}
+button{font:600 14px Archivo,sans-serif;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.92);color:#1d1d1f;cursor:pointer}
+button[aria-pressed=true]{background:#1d1d1f;color:#fff}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:#4a4d55;background:rgba(255,255,255,.85);padding:4px 10px;border-radius:8px}
+.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:20px;margin-top:16px}
+.mini{font-size:15px;font-weight:800;margin:4px 0 8px}
+.zlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin-bottom:14px}
+.zlist button{border-radius:10px;text-align:left;padding:8px 10px;min-height:44px;font-size:13px;line-height:1.2;background:var(--card);color:var(--ink);border:1px solid var(--line);display:flex;align-items:center}
+.zlist button[aria-pressed=true]{border-color:var(--ink);background:var(--bg);box-shadow:inset 0 0 0 1px var(--ink)}
+.info{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;align-self:start}
+.info h3{font-size:21px;font-weight:800}.info img{width:100%;border-radius:10px;margin:8px 0;display:block}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;color:#fff;margin:8px 0}
+.info ul{margin:6px 0 0;padding-left:18px;font-size:14.5px}.info li{margin:3px 0}
+.info .meta{font-size:13px;color:var(--mut)}
+@media(max-width:900px){.below{grid-template-columns:1fr}}
+</style>
+<section class="band vband"><div class="wrap" style="max-width:none">
+<h2>Walk through the lab</h2>
+<p class="lead">Drag to orbit, scroll or pinch to zoom, and click any zone or any Robox build on the tables to fly to it. Use Full screen for the widest view. Walls facing you are cut away so you can see inside.</p>
+<div class="stage3d" id="stage">
+  <div class="load" id="load">Loading the 3D lab…</div>
+  <div class="tools">
+   <button id="bOver">Overview</button>
+   <button id="bTop">Floor plan</button>
+   <button id="bWalk">Walk in from door</button>
+   <button id="bTables">Build tables</button>
+   <button id="bLab" aria-pressed="true">Zone signs</button>
+   <button id="bRot" aria-pressed="false">Auto-rotate</button>
+   <button id="bFull">Full screen</button>
+  </div>
+  <div class="hint">Drag to orbit · scroll to zoom · click a zone or a build</div>
+</div>
+<div class="below">
+ <div><h3 class="mini">Zones</h3><div class="zlist" id="zlist"></div>
+ <h3 class="mini">Robox class builds on the tables</h3><div class="zlist" id="clist"></div></div>
+ <div class="info" id="info"></div>
+</div>
+</div></section>
+
+<style>
+.caps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.cap{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.cap img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#ddd}
+.cap div{padding:12px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.cap h3{font-size:19px;font-weight:800}.cap p{margin:0;font-size:14.5px;color:var(--mut)}
+.cap .k{font-size:13px}.cap button{align-self:flex-start;margin-top:auto;background:var(--red);color:#fff;border:0}
+@media(max-width:900px){.caps{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.caps{grid-template-columns:1fr}}
+</style>
+<section class="band"><div class="wrap">
+<h2>Robox capstones on the build tables</h2>
+<p class="lead">The final capstone of every class, from the Robox AI curriculum (Classes 4–12), is modelled on the six build tables so visitors see what each class builds. Two builds share the first, third and sixth tables.</p>
+<div class="caps" id="caps"></div>
+</div></section>
+
+<section class="band" style="background:var(--card)"><div class="wrap">
+<h2>Every skill area has a home</h2>
+<p class="lead">Each elective skill area is taught in its own zone. The central build area is shared by all of them, and the walls carry the design thinking steps and the 8-step learning journey every session follows.</p>
+<div class="scroll"><table class="stack" id="cov"><thead><tr><th>Skill area</th><th>Zone in the lab</th><th>What students do there</th><th>Key equipment</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<style>
+.walls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.wall{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.wall img{display:block;width:100%;height:auto;background:#eee;aspect-ratio:var(--ar)}
+.wall div{padding:12px 16px 16px}.wall h3{font-size:19px;font-weight:800;margin-bottom:4px}.wall p{margin:0;font-size:14.5px;color:var(--mut)}
+@media(max-width:760px){.walls{grid-template-columns:1fr}}
+</style>
+<section class="band"><div class="wrap">
+<h2>Wallpaper designs, wall by wall</h2>
+<p class="lead">These are the four full-height wall wraps used in the model, shown flat at print proportion (250 px per metre here; print at 150 dpi or more on matte vinyl). Brand logo and school name can be added to the top band of the back wall.</p>
+<div class="walls" id="walls"></div>
+</div></section>
+
+<section class="band" style="background:var(--card)"><div class="wrap">
+<h2>Furniture and equipment count</h2>
+<p class="lead">Quantities for one lab running batches of 36. Robot, IoT and craft kits are class sets kept in the kit store and brought to the build tables.</p>
+<div class="scroll"><table class="stack" id="bom"><thead><tr><th>Item</th><th>Zone</th><th>Specification</th><th>Qty</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<style>
+.svc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.svc div{border-top:4px solid var(--red);padding-top:10px}.svc h3{font-size:18px;font-weight:800;margin-bottom:4px}.svc p{margin:0;font-size:14.5px;color:var(--mut)}
+@media(max-width:800px){.svc{grid-template-columns:1fr}}
+.foot{font-size:13px;color:var(--mut);margin-top:26px}
+</style>
+<section class="band"><div class="wrap">
+<h2>Room services and safety</h2>
+<div class="svc">
+<div><h3>Power</h3><p>Pop-up sockets in every build table, 20+ wall sockets at 1.0 m along the benches, and a separate 16 A circuit for the 3D printers and soldering stations.</p></div>
+<div><h3>Light and air</h3><p>LED panels for 500 lux on the work surfaces, an exhaust fan above the electronics bench, and two split ACs.</p></div>
+<div><h3>Network</h3><p>A dedicated Wi‑Fi access point for IoT and robot kits, plus wired LAN to the coding workstations and the interactive panel.</p></div>
+<div><h3>Safety</h3><p>CO₂ fire extinguisher and first-aid kit beside the 1.2 m outward-opening door, a netted flight cage, and soldering only at the vented bench.</p></div>
+<div><h3>Floor, ceiling and finish</h3><p>Grey 600 × 600 mm anti-static vitrified tiles with coloured zone decals, a 600 mm grid ceiling with LED panels and AC diffusers, and beech-laminate worktops on grey steel frames.</p></div>
+<div><h3>Clearances</h3><p>At least 0.9 m aisles between tables and benches, a 1.0 m clear path from the door to the centre, and stage access from both sides.</p></div>
+</div>
+<p class="foot">This is a design proposal for a 12 × 8 m room. Zone sizes scale with the room: below 70 m², merge Financial Literacy into the Communication stage and move BEAM onto the electronics bench.</p>
+</div></section>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+{
+const ZONES=[
+ {id:'robo',name:'Robotics & AI zone',esa:'Robotics & Artificial Intelligence',col:'#E53935',c:[10.4,1.7],o:[-2.6,2.6,3.6],area:'2.8 × 3.4 m',
+  items:['Robo arena 2.4 × 2.4 m with line-follower and obstacle track mat','Arduino robot car kits (class set of 12)','Quadruped robot dog for AI and gait demos','5-axis robotic arm','AI vision station: PC, camera and monitor for face and object recognition'],
+  does:'Build and program robots that move on their own, use sensors to decide, and discuss AI ethics with real scenarios.'},
+ {id:'code',name:'Coding zone',esa:'Coding & Computational Thinking',col:'#3949AB',c:[0.8,5.6],o:[3.8,2.2,0.6],area:'1.6 × 4.2 m',
+  items:['8 desktop workstations on a 4 m wall counter (Python, Jupyter, block coding for Grades 3–5)','8 ergonomic chairs','Laptop trolley with 12 laptops for the build tables','Wall: Python code panel, flowchart and the 8-step learning journey'],
+  does:'Write, run and debug Python programs, use loops and conditions, and build small apps and simulations.'},
+ {id:'elec',name:'Electronics & IoT bench',esa:'Electronics & Internet of Things',col:'#00897B',c:[11.4,4.3],o:[-3.6,2.2,0.6],area:'1.6 × 2.0 m',
+  items:['4 soldering stations with a vented hood above','Digital multimeters ×4 and bench power supplies ×2','ESP32 / Arduino sensor and IoT kits (class set)','IoT smart-home demo model with live sensor dashboard'],
+  does:'Build and test circuits, connect sensors, read live data on a dashboard and make simple IoT devices.'},
+ {id:'aero',name:'Aeromodelling corner',esa:'Aeromodelling',col:'#0288D1',c:[1.4,1.6],o:[3.2,2.4,3.6],area:'3.0 × 3.3 m',
+  items:['Netted flight-test cage 2.4 × 2.4 × 2.6 m','2.4 m build bench with cutting mats','Desktop wind tunnel for lift and drag tests','Glider, rubber-band and RC trainer models','3 display aircraft hung over the build area'],
+  does:'Design, build and fly simple aircraft, measure how they fly and improve the design.'},
+ {id:'beam',name:'BEAM bench',esa:'BEAM: Biology, Electronics, Aesthetics & Mechanics',col:'#7CB342',c:[11.4,6.4],o:[-3.6,2.2,-0.4],area:'1.6 × 1.9 m',
+  items:['Digital microscope','Hydroponic planter with moisture and light sensors','Bio-inspired robot kits (bug-bots)','Gear and mechanism sets'],
+  does:'Run biology and robotics experiments together and design useful, good-looking working models.'},
+ {id:'arts',name:'Arts, crafts & maker wall',esa:'Arts & Crafts',col:'#FB8C00',c:[3.4,7.5],o:[0,2.3,-3.8],area:'4.9 × 0.9 m counter',
+  items:['4.9 m craft counter with cabinets underneath','Pegboard tool wall: glue guns, cutters, rulers, pliers','3 FDM 3D printers','Paints, paper, card, foam board and clay stock'],
+  does:'Turn ideas into physical art and design products and improve them through feedback.'},
+ {id:'comm',name:'Communication stage',esa:'Communication Skills',col:'#F9A825',c:[6,0.9],o:[0,2.1,4.8],area:'4.8 × 1.4 m stage',
+  items:['Raised stage, 300 mm high','86-inch interactive flat panel','Podium with wireless mic and speaker pair','Wall: Speak · Listen · Present · Collaborate'],
+  does:'Present projects, debate, practise listening and feedback, and run team stand-ups.'},
+ {id:'fin',name:'Mini bank & market',esa:'Financial Literacy',col:'#D81B60',c:[9.35,7.5],o:[0,2.1,-3.6],area:'1.5 × 0.6 m counter',
+  items:['Bank and shop counter for role-play','Practice currency and coin set','POS and UPI QR demo terminal','Shelf of price-tagged products and a budgeting board'],
+  does:'Practise budgeting, banking and digital payments, and run small entrepreneur simulations.'},
+ {id:'cap',name:'Capstone showcase',esa:'Grade 9 Capstone Project',col:'#B8860B',c:[7.65,7.6],o:[0.3,1.9,-3.3],area:'1.5 m cabinet',
+  items:['Lit glass showcase for finished capstone prototypes','Trophy and certificate shelf','Wall: Identify → Design → Build & Test → Present'],
+  does:'Display Grade 9 projects that combine every skill area into one real-world solution.'},
+ {id:'store',name:'Kit store',esa:'All skill areas',col:'#546E7A',c:[6.4,7.6],o:[0,2,-3.2],area:'0.8 m rack',
+  items:['Tall rack with 15 colour-coded kit bins, one colour per skill area','Robot, IoT, aero and craft class sets'],
+  does:'Trainers issue and collect kits per session.'},
+ {id:'collab',name:'Central build area',esa:'Shared by every skill area',col:'#424242',c:[5.6,5.0],o:[0,3.4,4.8],area:'6.5 × 3.6 m',
+  items:['6 build tables, 1800 × 900 mm, beech top on grey steel frame, with book tray and pop-up sockets','36 school chairs: grey steel tube frame, beech plywood seat and curved back','Teams of 6 for design-thinking projects','Hanging zone signs and display aircraft overhead'],
+  does:'Team builds, prototyping and testing for every skill area.'}
+];
+const ZM=Object.fromEntries(ZONES.map(z=>[z.id,z]));
+const CAP=[
+ {c:4,t:'Mechanical Innovators',n:'Mini Manufacturing Factory',d:'Combine a crane, conveyor, material loading station and mechanical transport.',k:'Worm gears, compound gears, chains, sprockets, conveyor belt, rollers, gear motors, structural parts.',p:[3.4,4.2,-.43,1]},
+ {c:5,t:'Junior Robot Programmers',n:'Smart City Transport',d:'Program a vehicle to follow a road, respond to traffic signals and detect obstacles in a miniature city.',k:'ESP32-S3 controller, motor drivers, gear motors, RGB LED ring, IR line sensor, ultrasonic sensor.',p:[3.4,4.2,.43,1]},
+ {c:6,t:'Smart Systems Engineers',n:'Smart Village',d:'Connected homes, irrigation, security, parking monitoring and wireless control.',k:'ESP32-S3, DHT11, PIR sensor, RFID reader, servos, OLED, soil moisture sensor, water pump, relay.',p:[5.6,4.2,0,1.35]},
+ {c:7,t:'Young AI Innovators',n:'AI Recycling Station',d:'Identify objects by colour or a trained classifier and direct them to collection bins.',k:'ESP32-S3 camera, servos, conveyor belt, motors, OLED, coloured cubes, pan-tilt bracket.',p:[7.8,4.2,-.43,1]},
+ {c:8,t:'Advanced Robotics Engineers',n:'Lunar Exploration Mission',d:'A remotely operated rover that crosses rough terrain, streams video, detects obstacles and reads sensors.',k:'MG90S servos, PCA9685, MPU6050, six wheels, rocker-bogie links, ultrasonic, ESP32-S3 camera.',p:[7.8,4.2,.43,1]},
+ {c:9,t:'Intelligent Robotics Developers',n:'Autonomous Delivery Robot',d:'Navigate a route, read visual signs, avoid obstacles and reach a delivery point.',k:'ESP32-S3 camera, ultrasonic, IR line sensor, wheel speed sensors, motor drivers, track mat, sign cards.',p:[3.4,5.9,0,1.35]},
+ {c:10,t:'Applied AI Engineers',n:'Moon Rover Sample Hunt',d:'Search for coloured rock samples, record each detection and return to the start.',k:'ESP32-S3 camera, MPU6050, microphone, speaker, OLED, ultrasonic, gear motors, rover suspension.',p:[5.6,5.9,0,1.35]},
+ {c:11,t:'Advanced AI & Automation Engineers',n:'Industry 4.0 Smart Factory',d:'Camera inspection, sorting, robotic handling, counters, telemetry and fault alerts in one line.',k:'ESP32-S3, PCA9685, DRV8833 drivers, encoders, camera, conveyor, servos, OLED, environment sensors.',p:[7.8,5.9,-.43,1]},
+ {c:12,t:'Future Technology Innovators',n:'Innovation Challenge',d:'Pick a real-world problem and build a researched, tested and documented solution, such as a smart farm rover.',k:'The full Robox AI kit plus external computing for advanced AI, planning and simulation.',p:[7.8,5.9,.43,1]}
+];
+
+const BOM=[
+ ['Build tables','Central build area','1800 × 900 mm, beech laminate top, grey steel frame, book tray, pop-up sockets',6],
+ ['School chairs','Central build area','Grey powder-coated steel tube, beech plywood seat and curved back, 450 mm seat height',36],
+ ['Lab stools','Benches','600 mm, beech seat, steel legs with foot ring',9],
+ ['Coding counter + chairs','Coding zone','4.0 m wall counter, 8 ergonomic chairs','1 + 8'],
+ ['Desktop workstations','Coding zone','i5 class, 16 GB RAM, Python + block coding',8],
+ ['Laptop trolley','Coding zone','12 laptops with charging trolley',1],
+ ['Interactive flat panel','Communication stage','86-inch, touch, with OPS PC',1],
+ ['Stage + podium','Communication stage','4.8 × 1.4 m, 300 mm high; podium, wireless mic, speakers',1],
+ ['Robo arena','Robotics & AI','2.4 × 2.4 m mat with border, line and obstacle track',1],
+ ['Robot car kits','Robotics & AI','Arduino-based, ultrasonic and line sensors',12],
+ ['Robot dog','Robotics & AI','Programmable quadruped',1],
+ ['Robotic arm','Robotics & AI','5-axis desktop arm',1],
+ ['AI vision station','Robotics & AI','PC, HD camera on tripod, monitor',1],
+ ['Soldering stations','Electronics & IoT','Temperature-controlled, with vented hood',4],
+ ['Multimeters / power supplies','Electronics & IoT','Digital multimeter; 0–30 V bench supply','4 + 2'],
+ ['IoT kits','Electronics & IoT','ESP32 + sensor sets',12],
+ ['Flight-test cage','Aeromodelling','2.4 × 2.4 × 2.6 m steel frame with nylon net',1],
+ ['Wind tunnel','Aeromodelling','Desktop, with smoke and force readout',1],
+ ['Microscope + hydroponic planter','BEAM','Digital microscope; sensor-fitted planter','1 + 1'],
+ ['3D printers','Arts & maker wall','FDM, 220 mm build volume',3],
+ ['Craft counter + pegboard','Arts & maker wall','4.9 m counter with cabinets; 2.4 m pegboard','1 + 1'],
+ ['Bank & market counter','Financial Literacy','With POS / UPI demo terminal and product shelf',1],
+ ['Glass showcase','Capstone','1.5 m wide, 2.0 m high, lit shelves',1],
+ ['Kit rack','Kit store','15 colour-coded bins',1],
+ ['Robox capstone demo builds','Build tables','One finished capstone per class, Classes 4–12',9],
+ ['Wall wraps','All walls','Printed matte vinyl, four walls',4],
+ ['Hanging zone signs','All zones','Double-sided, colour-coded',11]
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('#cov tbody').innerHTML=ZONES.filter(z=>!['store','collab'].includes(z.id)).map(z=>`<tr><td><span class="dot" style="background:${z.col}"></span><b>${esc(z.esa)}</b></td><td>${esc(z.name)}</td><td>${esc(z.does)}</td><td>${esc(z.items.slice(0,3).join('; '))}</td></tr>`).join('')
+ +`<tr><td><span class="dot" style="background:#C8102E"></span><b>Design thinking</b></td><td>Front wall band, central build area</td><td>Empathize, define, ideate, prototype and test in every project.</td><td>Five-step wall band; team tables</td></tr>`
+ +`<tr><td><span class="dot" style="background:#C8102E"></span><b>8-step learning journey</b></td><td>Top band of the coding wall</td><td>Every session runs from curiosity to real-world learning.</td><td>Eight-step wall strip facing the class</td></tr>`;
+$('#bom tbody').innerHTML=BOM.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="n">${esc(r[3])}</td></tr>`).join('');
+
+let sel=null;
+const zl=$('#zlist');
+zl.innerHTML=ZONES.map(z=>`<button data-z="${z.id}" aria-pressed="false"><span class="dot" style="background:${z.col}"></span>${esc(z.name)}</button>`).join('');
+function showCap(i){const m=CAP[i];sel=null;
+ $('#info').innerHTML=`<h3>Class ${m.c}: ${esc(m.n)}</h3><span class="tag" style="background:#C8102E">${esc(m.t)}</span><img src="img/c${m.c}.jpg" alt="${esc(m.n)} concept illustration"><p style="margin:4px 0;font-size:14.5px">${esc(m.d)}</p><div class="meta"><b>Kit:</b> ${esc(m.k)}</div>`;
+ for(const b of document.querySelectorAll('#zlist button,#clist button'))b.setAttribute('aria-pressed',b.dataset.c==String(i));}
+function showInfo(id){
+ const z=ZM[id];
+ if(!z){$('#info').innerHTML=`<h3>Pick a zone</h3><p class="meta">Click a zone in the model or the list to see its equipment and what students do there.</p>`;return}
+ $('#info').innerHTML=`<h3>${esc(z.name)}</h3><span class="tag" style="background:${z.col}">${esc(z.esa)}</span><div class="meta">Footprint: ${esc(z.area)}</div><p style="margin:8px 0 4px;font-size:14.5px">${esc(z.does)}</p><ul>${z.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`;
+ for(const b of document.querySelectorAll('#zlist button,#clist button'))b.setAttribute('aria-pressed',b.dataset.z===id);
+}
+showInfo(null);
+$('#clist').innerHTML=CAP.map((m,i)=>`<button data-c="${i}" aria-pressed="false"><span class="dot" style="background:#C8102E"></span>Class ${m.c} · ${esc(m.n)}</button>`).join('');
+$('#caps').innerHTML=CAP.map((m,i)=>`<article class="cap"><img loading="lazy" src="img/c${m.c}.jpg" alt="${esc(m.n)} concept illustration"><div><h3>Class ${m.c}: ${esc(m.n)}</h3><p class="k"><b>${esc(m.t)}</b></p><p>${esc(m.d)}</p><p class="k">Kit: ${esc(m.k)}</p><button data-go="${i}">See it on the table</button></div></article>`).join('');
+
+/* ---------- textures ---------- */
+const S=250;
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function T(g,s,x,y,size,col,w='800',al='left',maxW){g.font=`${w} ${size}px Archivo, Arial, sans-serif`;if(maxW)while(g.measureText(s).width>maxW&&size>10){size-=2;g.font=`${w} ${size}px Archivo, Arial, sans-serif`}g.fillStyle=col;g.textAlign=al;g.textBaseline='alphabetic';g.fillText(s,x,y)}
+function RR(g,x,y,w,h,r,fill){g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=fill;g.fill()}
+function traces(g,x0,y0,w,h,col,n){g.strokeStyle=col;g.fillStyle=col;g.lineWidth=5;for(let i=0;i<n;i++){let x=x0+rnd()*w,y=y0+rnd()*h;g.beginPath();g.moveTo(x,y);for(let k=0;k<3;k++){if(k%2){y=Math.min(y0+h,Math.max(y0,y+(rnd()-.5)*h*.6))}else{x=Math.min(x0+w,Math.max(x0,x+(rnd()-.5)*w*.5))}g.lineTo(x,y)}g.stroke();g.beginPath();g.arc(x,y,9,0,7);g.fill()}}
+function arrow(g,x1,y1,x2,y2,col,lab,lx,ly){g.strokeStyle=col;g.fillStyle=col;g.lineWidth=10;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();const a=Math.atan2(y2-y1,x2-x1);g.beginPath();g.moveTo(x2+Math.cos(a)*22,y2+Math.sin(a)*22);g.lineTo(x2+Math.cos(a+2.4)*26,y2+Math.sin(a+2.4)*26);g.lineTo(x2+Math.cos(a-2.4)*26,y2+Math.sin(a-2.4)*26);g.fill();T(g,lab,lx,ly,30,col,'800','center')}
+function planeSide(g,cx,cy,k,col){g.fillStyle=col;g.beginPath();g.ellipse(cx,cy,150*k,26*k,0,0,7);g.fill();g.beginPath();g.moveTo(cx-20*k,cy);g.lineTo(cx+40*k,cy);g.lineTo(cx-10*k,cy+70*k);g.lineTo(cx-60*k,cy+70*k);g.fill();g.beginPath();g.moveTo(cx-120*k,cy-10*k);g.lineTo(cx-150*k,cy-75*k);g.lineTo(cx-118*k,cy-75*k);g.lineTo(cx-90*k,cy-12*k);g.fill()}
+function skirt(g,W,H){g.fillStyle='#3a3a3a';g.fillRect(0,H-25,W,25)}
+
+function backWall(){const W=12*S,H=3.2*S,c=canvas(W,H),g=c.getContext('2d');const X=m=>m*S,Y=h=>(3.2-h)*S;
+ g.fillStyle='#F6F4EF';g.fillRect(0,0,W,H);
+ let gr=g.createLinearGradient(0,0,0,Y(.8));gr.addColorStop(0,'#BFE3F7');gr.addColorStop(1,'#F6F4EF');g.fillStyle=gr;g.fillRect(0,0,X(3.3),Y(.8));
+ T(g,'AEROMODELLING',X(.2),Y(2.9),64,'#0B4F7A');T(g,'Design · Build · Test · Fly',X(.2),Y(2.62),32,'#0B4F7A','600');
+ planeSide(g,X(1.65),Y(1.75),1.25,'#0B4F7A');
+ arrow(g,X(1.65),Y(1.95),X(1.65),Y(2.4),'#2E7D32','LIFT',X(1.95),Y(2.38));
+ arrow(g,X(1.65),Y(1.55),X(1.65),Y(1.05),'#C62828','WEIGHT',X(2.05),Y(1.1));
+ arrow(g,X(2.3),Y(1.75),X(2.95),Y(1.75),'#EF6C00','THRUST',X(2.85),Y(1.95));
+ arrow(g,X(1.0),Y(1.75),X(.35),Y(1.75),'#6A1B9A','DRAG',X(.5),Y(1.95));
+ g.fillStyle='#C8102E';g.fillRect(X(3.4),0,X(5.2),H);traces(g,X(3.45),20,X(5.1),H-60,'#DA3048',26);
+ T(g,'AI & ROBOTIX',X(6),Y(2.95),66,'#fff','800','center');T(g,'INNOVATION LAB',X(6),Y(2.6),84,'#FFC20E','800','center',X(5));
+ const bub=(x,y,t)=>{RR(g,x,y,300,96,48,'#fff');g.beginPath();g.moveTo(x+60,y+90);g.lineTo(x+40,y+130);g.lineTo(x+110,y+92);g.fill();T(g,t,x+150,y+64,40,'#C8102E','800','center')};
+ bub(X(3.55),Y(2.25),'Speak');bub(X(3.6),Y(1.75),'Listen');bub(X(7.2),Y(2.25),'Present');bub(X(7.15),Y(1.75),'Team up');
+ T(g,'COMMUNICATION CORNER',X(6),Y(1.0),46,'#FFC20E','800','center');T(g,'Speak · Listen · Present · Collaborate',X(6),Y(.62),32,'#fff','600','center');
+ T(g,'ROBOTICS & AI',X(8.8),Y(2.9),64,'#1d1d1f');g.fillStyle='#C8102E';g.fillRect(X(8.8),Y(2.82),220,10);
+ T(g,'Sense · Decide · Act',X(8.8),Y(2.58),34,'#555','600');
+ const hx=X(9.4),hy=Y(2.35);RR(g,hx,hy,X(1.1),X(.85),70,'#D9DCE1');RR(g,hx+30,hy+60,X(1.1)-60,110,50,'#1d2333');g.fillStyle='#29D3F0';g.beginPath();g.arc(hx+90,hy+115,26,0,7);g.arc(hx+X(1.1)-90,hy+115,26,0,7);g.fill();g.fillStyle='#9aa0a8';g.fillRect(hx+X(.55)-6,hy-55,12,55);g.fillStyle='#C8102E';g.beginPath();g.arc(hx+X(.55),hy-60,16,0,7);g.fill();RR(g,hx+X(.3),hy+X(.62),X(.5),22,11,'#9aa0a8');
+ const L=[[X(10.9),[Y(2.2),Y(1.75),Y(1.3)]],[X(11.35),[Y(2.35),Y(1.95),Y(1.55),Y(1.15)]],[X(11.8),[Y(1.95),Y(1.5)]]];
+ g.strokeStyle='#b9bec6';g.lineWidth=3;for(let i=0;i<2;i++)for(const a of L[i][1])for(const b of L[i+1][1]){g.beginPath();g.moveTo(L[i][0],a);g.lineTo(L[i+1][0],b);g.stroke()}
+ for(const [x,ys] of L)for(const y of ys){g.fillStyle='#C8102E';g.beginPath();g.arc(x,y,18,0,7);g.fill()}
+ T(g,'Neural network',X(11.35),Y(.95),26,'#777','600','center');
+ skirt(g,W,H);return c}
+
+function leftWall(){const W=8*S,H=3.2*S,c=canvas(W,H),g=c.getContext('2d');const X=z=>(8-z)*S,Y=h=>(3.2-h)*S;
+ g.fillStyle='#F6F4EF';g.fillRect(0,0,W,H);
+ let gr=g.createLinearGradient(0,Y(2.5),0,H);gr.addColorStop(0,'#BFE3F7');gr.addColorStop(1,'#F6F4EF');g.fillStyle=gr;g.fillRect(X(3.4),Y(2.5),W-X(3.4),H);
+ T(g,'FORCES OF FLIGHT',X(3.2),Y(2.2),48,'#0B4F7A');T(g,'Lift ↑   Weight ↓   Thrust →   Drag ←',X(3.2),Y(1.95),30,'#0B4F7A','600',X(0)-X(3.2)+0);
+ g.setLineDash([16,14]);g.strokeStyle='#0B4F7A';g.lineWidth=5;g.beginPath();g.moveTo(X(3.1),Y(1.0));g.bezierCurveTo(X(2.4),Y(1.9),X(1.4),Y(.6),X(.4),Y(1.6));g.stroke();g.setLineDash([]);
+ for(const [x,y,s] of [[X(2.6),Y(1.45),1],[X(1.3),Y(1.05),.8],[X(.5),Y(1.65),.9]]){g.fillStyle='#fff';g.strokeStyle='#0B4F7A';g.lineWidth=4;g.beginPath();g.moveTo(x+70*s,y);g.lineTo(x-60*s,y-40*s);g.lineTo(x-30*s,y);g.lineTo(x-60*s,y+30*s);g.closePath();g.fill();g.stroke()}
+ g.fillStyle='#C8102E';g.fillRect(0,0,W,Y(2.55));
+ const st=['Curiosity','Guided learning','Exploration','Hands-on creation','Assessment','Application','Reflection','Real-world learning'];
+ g.strokeStyle='#FFC20E';g.lineWidth=5;g.beginPath();g.moveTo(125,52);g.lineTo(W-125,52);g.stroke();
+ st.forEach((s,i)=>{const cx=125+i*250;g.fillStyle='#fff';g.beginPath();g.arc(cx,52,32,0,7);g.fill();T(g,String(i+1),cx,66,38,'#C8102E','800','center');T(g,s,cx,128,26,'#fff','600','center',236)});
+ RR(g,40,Y(2.5),X(3.4)-80,Y(1.3)-Y(2.5),24,'#17203D');
+ T(g,'CODE THE FUTURE',80,Y(2.5)+66,56,'#FFC20E');T(g,'Coding & Computational Thinking · Python',80,Y(2.5)+102,26,'#cfd6ee','600');
+ const code=[['for robot in team:','#8BD5FF'],['    d = robot.distance()','#fff'],['    if d < 20:','#FFC20E'],['        robot.turn("left")','#9CE39C'],['    else:','#FFC20E'],['        robot.forward()','#9CE39C']];
+ code.forEach((l,i)=>{g.font='600 24px ui-monospace, Menlo, Consolas, monospace';g.fillStyle=l[1];g.textAlign='left';g.fillText(l[0],80,Y(2.5)+145+i*28)});
+ const fx=720,fy=Y(2.5)+40;g.strokeStyle='#8BD5FF';g.lineWidth=4;g.fillStyle='#22305a';
+ RR(g,fx,fy,180,50,25,'#22305a');T(g,'Start',fx+90,fy+34,24,'#fff','600','center');
+ g.beginPath();g.moveTo(fx+90,fy+70);g.lineTo(fx+175,fy+115);g.lineTo(fx+90,fy+160);g.lineTo(fx+5,fy+115);g.closePath();g.fillStyle='#FFC20E';g.fill();T(g,'d < 20?',fx+90,fy+123,22,'#17203D','800','center');
+ RR(g,fx-40,fy+190,120,46,10,'#2E7D32');T(g,'turn',fx+20,fy+221,22,'#fff','600','center');RR(g,fx+110,fy+190,140,46,10,'#1565C0');T(g,'forward',fx+180,fy+221,22,'#fff','600','center');
+ g.beginPath();g.moveTo(fx+90,fy+50);g.lineTo(fx+90,fy+70);g.moveTo(fx+20,fy+140);g.lineTo(fx+20,fy+190);g.moveTo(fx+160,fy+140);g.lineTo(fx+180,fy+190);g.stroke();
+ skirt(g,W,H);return c}
+
+function rightWall(){const W=8*S,H=3.2*S,c=canvas(W,H),g=c.getContext('2d');const X=z=>z*S,Y=h=>(3.2-h)*S;
+ g.fillStyle='#F6F4EF';g.fillRect(0,0,W,H);
+ T(g,'PROGRAM · SENSE · MOVE',X(.2),Y(2.9),44,'#1d1d1f','800','left',X(2.8));T(g,'Robots that decide and act on their own',X(.2),Y(2.62),26,'#555','600');
+ g.strokeStyle='#2b2f36';g.lineCap='round';g.lineWidth=44;const P=[[X(.7),Y(.7)],[X(.9),Y(1.6)],[X(1.9),Y(2.0)],[X(2.4),Y(1.5)]];
+ RR(g,X(.35),Y(.75),X(.7),70,16,'#2b2f36');g.beginPath();g.moveTo(...P[0]);for(const p of P.slice(1))g.lineTo(...p);g.stroke();
+ for(const p of P.slice(0,3)){g.fillStyle='#C8102E';g.beginPath();g.arc(p[0],p[1],34,0,7);g.fill()}
+ g.lineWidth=16;g.beginPath();g.moveTo(P[3][0],P[3][1]);g.lineTo(P[3][0]+50,P[3][1]+70);g.moveTo(P[3][0],P[3][1]);g.lineTo(P[3][0]-30,P[3][1]+80);g.stroke();
+ RR(g,X(3.2),Y(2.95),X(2.1),Y(1.4)-Y(2.95),26,'#00796B');traces(g,X(3.25),Y(2.4),X(2.0),Y(1.5)-Y(2.4),'#26A69A',18);
+ for(let i=0;i<3;i++)RR(g,X(3.5)+i*150,Y(1.95),90,90,8,'#004D40');
+ T(g,'ELECTRONICS & IoT',X(3.35),Y(2.95)+70,46,'#fff','800','left',X(2.0));T(g,'Sense · Connect · Control',X(3.35),Y(2.95)+110,28,'#FFC20E','600');
+ g.strokeStyle='#fff';g.lineWidth=10;for(let i=1;i<4;i++){g.beginPath();g.arc(X(5.0),Y(1.7),i*28,-2.4,-.75);g.stroke()}g.fillStyle='#fff';g.beginPath();g.arc(X(5.0),Y(1.7),10,0,7);g.fill();
+ RR(g,X(5.4),Y(2.95),X(1.95),Y(1.4)-Y(2.95),26,'#558B2F');
+ T(g,'BEAM',X(5.55),Y(2.95)+80,72,'#fff');T(g,'Biology · Electronics · Aesthetics · Mechanics',X(5.55),Y(2.95)+118,20,'#E6F2D8','600','left',X(1.75));
+ const tiles=[['Biology','#C5E1A5'],['Electronics','#B2DFDB'],['Aesthetics','#FFE0B2'],['Mechanics','#CFD8DC']];
+ tiles.forEach((t,i)=>{const x=X(5.55)+(i%2)*225,y=Y(2.95)+140+Math.floor(i/2)*100;RR(g,x,y,210,86,14,t[1]);T(g,t[0],x+78,y+54,24,'#1d1d1f','800','left',125);
+  g.fillStyle='#33691E';if(i==0){g.beginPath();g.ellipse(x+40,y+43,16,28,.6,0,7);g.fill()}if(i==1){g.fillStyle='#004D40';g.fillRect(x+22,y+25,36,36)}if(i==2){g.fillStyle='#E65100';g.beginPath();g.arc(x+40,y+43,24,0,7);g.fill()}if(i==3){g.fillStyle='#37474F';for(let k=0;k<8;k++){g.save();g.translate(x+40,y+43);g.rotate(k*Math.PI/4);g.fillRect(-5,-30,10,12);g.restore()}g.beginPath();g.arc(x+40,y+43,20,0,7);g.fill()}});
+ skirt(g,W,H);return c}
+
+function frontWall(){const W=12*S,H=3.2*S,c=canvas(W,H),g=c.getContext('2d');const X=x=>(12-x)*S,Y=h=>(3.2-h)*S;
+ g.fillStyle='#F6F4EF';g.fillRect(0,0,W,H);
+ RR(g,X(10.1),Y(2.4),X(8.6)-X(10.1),Y(1.3)-Y(2.4),22,'#C2185B');
+ T(g,'SMART MONEY',X(10.1)+30,Y(2.4)+62,46,'#fff','800','left',320);T(g,'Save · Budget · Invest · Pay digitally',X(10.1)+30,Y(2.4)+100,20,'#FCE4EC','600','left',320);
+ for(let i=0;i<4;i++){const x=X(10.1)+70+i*80,y=Y(2.4)+180;g.fillStyle='#FFC20E';g.beginPath();g.arc(x,y,32,0,7);g.fill();T(g,'₹',x,y+14,36,'#8a5a00','800','center')}
+ RR(g,X(8.4),Y(3.1),X(6.9)-X(8.4),Y(2.1)-Y(3.1),20,'#B8860B');
+ T(g,'GRADE 9 CAPSTONE',X(8.4)+20,Y(3.1)+52,36,'#fff','800','left',335);
+ ['Identify','Design','Build & Test','Present'].forEach((s,i)=>{const x=X(8.4)+20+(i%2)*170,y=Y(3.1)+78+Math.floor(i/2)*72;RR(g,x,y,160,56,28,'#fff');T(g,(i+1)+'. '+s,x+80,y+37,20,'#6b4e00','800','center',148)});
+ T(g,'KIT STORE',X(6.4),Y(2.3),36,'#546E7A','800','center');
+ const ds=['Empathize','Define','Ideate','Prototype','Test'],dc=['#8E0B21','#B00D28','#C8102E','#E0582B','#F2A20C'];
+ T(g,'DESIGN THINKING',X(5.9)+10,Y(3.1)+28,28,'#C8102E');
+ const bx=X(5.9)+10,bw=(X(.3)-bx)/5;ds.forEach((s,i)=>{const x=bx+i*bw;g.fillStyle=dc[i];g.beginPath();g.moveTo(x,Y(2.9));g.lineTo(x+bw-24,Y(2.9));g.lineTo(x+bw+10,Y(2.69));g.lineTo(x+bw-24,Y(2.48));g.lineTo(x,Y(2.48));g.lineTo(x+34,Y(2.69));g.closePath();g.fill();T(g,s,x+bw/2+4,Y(2.69)+11,30,'#fff','800','center',bw-60)});
+ RR(g,X(5.9)+10,Y(2.4),X(3.5)-X(5.9)-20,Y(1.5)-Y(2.4),22,'#EF6C00');
+ T(g,'ARTS & CRAFTS',X(5.9)+40,Y(2.4)+66,46,'#fff','800','left',300);T(g,'Make it · Shape it · Improve it',X(5.9)+40,Y(2.4)+104,22,'#FFF3E0','600');
+ g.fillStyle='#FFF3E0';g.beginPath();g.ellipse(X(4.05),Y(1.85),95,62,-.2,0,7);g.fill();['#C8102E','#1565C0','#2E7D32','#FFC20E','#6A1B9A'].forEach((cl,i)=>{g.fillStyle=cl;g.beginPath();g.arc(X(4.05)-55+i*28,Y(1.85)-15+(i%2)*28,14,0,7);g.fill()});
+ T(g,'3D PRINTING',X(4.7),Y(1.42),24,'#EF6C00','800','center');
+ g.fillStyle='#e4e1d8';g.fillRect(X(11.6),Y(2.25),X(10.4)-X(11.6),Y(0)-Y(2.25));
+ skirt(g,W,H);return c}
+
+function tex(c,rep){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...rep)}return t}
+function floorCanvas(){const c=canvas(256,256),g=c.getContext('2d');g.fillStyle='#B9BDC2';g.fillRect(0,0,256,256);for(let i=0;i<900;i++){g.fillStyle=`rgba(70,75,82,${rnd()*.08})`;g.fillRect(rnd()*256,rnd()*256,2+rnd()*5,2+rnd()*5)}g.strokeStyle='#9a9ea4';g.lineWidth=2;g.strokeRect(0,0,256,256);return c}
+const TRK=t=>{const a=t*Math.PI*2,cs=Math.cos(a),sn=Math.sin(a);return [0.85*Math.sign(cs)*Math.abs(cs)**.45,0.85*Math.sign(sn)*Math.abs(sn)**.45]};
+function arenaCanvas(){const c=canvas(1024,1024),g=c.getContext('2d'),P=v=>(v+1.2)/2.4*1024;g.fillStyle='#fff';g.fillRect(0,0,1024,1024);g.strokeStyle='#e3e6ea';g.lineWidth=2;for(let i=0;i<=1024;i+=64){g.beginPath();g.moveTo(i,0);g.lineTo(i,1024);g.moveTo(0,i);g.lineTo(1024,i);g.stroke()}
+ g.strokeStyle='#111';g.lineWidth=26;g.lineJoin='round';g.beginPath();for(let i=0;i<=200;i++){const [x,z]=TRK(i/200);i?g.lineTo(P(x),P(z)):g.moveTo(P(x),P(z))}g.closePath();g.stroke();
+ g.beginPath();g.moveTo(P(-.85),P(0));g.lineTo(P(.85),P(0));g.stroke();
+ [['#E53935',-.3,-.4],['#43A047',.3,-.4],['#1E88E5',0,.4]].forEach(([cl,x,z])=>{g.fillStyle=cl;g.fillRect(P(x)-50,P(z)-50,100,100)});
+ g.fillStyle='#FFC20E';g.fillRect(P(.7),P(-.35),110,90);T(g,'START',P(.7)+55,P(-.35)+56,28,'#111','800','center');T(g,'ROBO ARENA',512,P(1.1),44,'#C8102E','800','center');return c}
+function netCanvas(){const c=canvas(128,128),g=c.getContext('2d');g.strokeStyle='rgba(40,60,80,.85)';g.lineWidth=3;g.strokeRect(0,0,128,128);return c}
+function screenCanvas(){const c=canvas(1024,576),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1024,576);g.fillStyle='#C8102E';g.fillRect(0,0,1024,90);T(g,"Today's build: a line-follower robot",40,60,40,'#fff');
+ ['Empathize','Define','Ideate','Prototype','Test'].forEach((s,i)=>{RR(g,40+i*192,130,176,60,30,i==3?'#FFC20E':'#f0f0f0');T(g,s,128+i*192,170,24,'#1d1d1f','800','center')});
+ g.strokeStyle='#111';g.lineWidth=14;g.beginPath();g.roundRect(80,250,380,250,80);g.stroke();g.fillStyle='#1565C0';g.fillRect(430,300,60,40);
+ ['1. Wire 2 IR sensors','2. Code the turn rule','3. Test on the arena','4. Present to the class'].forEach((s,i)=>T(g,s,540,290+i*60,32,'#333','600'));return c}
+function monCanvas(i){const c=canvas(256,160),g=c.getContext('2d');g.fillStyle='#141b33';g.fillRect(0,0,256,160);const cols=['#8BD5FF','#FFC20E','#9CE39C','#fff'];for(let k=0;k<9;k++){g.fillStyle=cols[(k+i)%4];g.fillRect(14+(k%3)*14,14+k*15,40+((k*37+i*13)%120),7)}return c}
+function pegCanvas(){const c=canvas(1024,420),g=c.getContext('2d');g.fillStyle='#C9A77C';g.fillRect(0,0,1024,420);g.fillStyle='#8d6e4c';for(let x=16;x<1024;x+=32)for(let y=16;y<420;y+=32){g.beginPath();g.arc(x,y,4,0,7);g.fill()}
+ const tool=(x,y,w,h,cl)=>{g.fillStyle=cl;g.fillRect(x,y,w,h)};
+ tool(60,60,24,200,'#555');tool(40,60,64,40,'#C8102E');tool(150,70,14,180,'#777');tool(140,190,34,90,'#FFC20E');tool(240,60,18,160,'#1565C0');tool(270,60,18,160,'#1565C0');
+ tool(360,80,70,120,'#E65100');tool(380,200,30,90,'#333');tool(480,60,140,30,'#999');tool(480,110,140,30,'#999');tool(680,60,20,240,'#666');tool(720,60,20,200,'#C8102E');tool(780,80,160,110,'#2E7D32');tool(800,220,120,120,'#ddd');return c}
+function signCanvas(t,bg){const c=canvas(1024,180),g=c.getContext('2d');RR(g,0,0,1024,180,30,bg);T(g,t,512,120,72,'#fff','800','center',960);return c}
+
+/* ---------- scene ---------- */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(45,1,.05,100);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.495;controls.minDistance=1.2;controls.maxDistance=30;
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.add(new THREE.HemisphereLight(0xffffff,0x9a9187,.45));
+const sun=new THREE.DirectionalLight(0xfff8ee,1.5);sun.position.set(4,12,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:30});sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;sun.shadow.radius=4;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xfff3e0,.45);fill.position.set(-6,8,-5);scene.add(fill);
+
+const room=new THREE.Group();room.position.set(-6,0,-4);scene.add(room);
+const MC={},GC={};
+function mat(c,o={}){const k=c+JSON.stringify(o);if(MC[k])return MC[k];return MC[k]=new THREE.MeshStandardMaterial({color:c,roughness:o.r??.55,metalness:o.m??0,transparent:o.t!=null,opacity:o.t??1,emissive:o.e??0,emissiveIntensity:o.ei??1,envMapIntensity:o.env??.8})}
+function rbox(w,h,d){const k=[w,h,d].join();if(GC[k])return GC[k];const m=Math.min(w,h,d);return GC[k]=m<.025?new THREE.BoxGeometry(w,h,d):new RoundedBoxGeometry(w,h,d,2,Math.min(.012,m*.14))}
+function woodCanvas(base,dark){const c=canvas(512,512),g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,512,512);for(let i=0;i<160;i++){g.strokeStyle=`rgba(${dark},${.05+rnd()*.12})`;g.lineWidth=1+rnd()*3;const y=rnd()*512;g.beginPath();g.moveTo(0,y);for(let x=0;x<=512;x+=32)g.lineTo(x,y+Math.sin(x/60+i)*4+(rnd()-.5)*2);g.stroke()}return c}
+const WOOD={};function wood(kind){if(WOOD[kind])return WOOD[kind];const [b,d]={oak:['#CFAE7E','110,75,40'],light:['#E8DCC6','150,120,80'],beech:['#DDB57F','140,90,45'],walnut:['#6B4A33','40,22,12']}[kind];const t=tex(woodCanvas(b,d),[2,1]);return WOOD[kind]=new THREE.MeshStandardMaterial({map:t,roughness:.45,envMapIntensity:.6})}
+const FRAME=()=>mat(0x6c7179,{m:.7,r:.38}),CHROME=()=>mat(0xd5d8dc,{m:.95,r:.22,env:1.2}),STEEL=()=>mat(0x5a5f66,{m:.8,r:.35});
+function tube(p,a,b,r,mt){const A=new THREE.Vector3(...a),Bv=new THREE.Vector3(...b),L=A.distanceTo(Bv);const m=M(p,new THREE.CylinderGeometry(r,r,L,12),mt,(A.x+Bv.x)/2,(A.y+Bv.y)/2,(A.z+Bv.z)/2);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),Bv.clone().sub(A).normalize());return m}
+const M=(p,geo,mt,x,y,z)=>{const m=new THREE.Mesh(geo,mt);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m};
+const B=(p,w,h,d,c,x,y,z,o)=>M(p,rbox(w,h,d),c.isMaterial?c:mat(c,o),x,y+h/2,z);
+const C=(p,r,h,c,x,y,z,o,r2)=>M(p,new THREE.CylinderGeometry(r2??r,r,h,24),c.isMaterial?c:mat(c,o),x,y+h/2,z);
+const SP=(p,r,c,x,y,z,o)=>M(p,new THREE.SphereGeometry(r,18,12),c.isMaterial?c:mat(c,o),x,y,z);
+const Z={};ZONES.forEach(z=>{const g=new THREE.Group();g.userData.zone=z.id;room.add(g);Z[z.id]=g});
+
+function stool(p,x,z,col=0xC8102E){const g=new THREE.Group();g.position.set(x,0,z);p.add(g);const ch=FRAME();
+ for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;tube(g,[Math.cos(a)*.2,0,Math.sin(a)*.2],[Math.cos(a)*.12,.6,Math.sin(a)*.12],.011,ch);C(g,.014,.02,0x222222,Math.cos(a)*.2,0,Math.sin(a)*.2)}
+ const ring=M(g,new THREE.TorusGeometry(.17,.008,8,32),ch,0,.24,0);ring.rotation.x=Math.PI/2;
+ const prof=[[0,0],[.15,0],[.168,.012],[.172,.035],[.16,.05],[0,.052]].map(v=>new THREE.Vector2(...v));M(g,new THREE.LatheGeometry(prof,32),wood('beech'),0,.6,0)}
+function chair(p,x,z,rot){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;p.add(g);const ch=CHROME(),blk=mat(0x1f1f22,{r:.5});
+ C(g,.03,.06,0x333333,0,.05,0);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const arm=B(g,.3,.03,.045,0x2a2a2e,Math.cos(a)*.15,.07,Math.sin(a)*.15,{m:.3,r:.4});arm.rotation.y=-a;SP(g,.028,0x111111,Math.cos(a)*.3,.03,Math.sin(a)*.3)}
+ C(g,.022,.3,ch,0,.1,0);C(g,.035,.12,blk,0,.1,0);
+ B(g,.5,.08,.48,0x26304f,0,.42,0,{r:.8});B(g,.46,.03,.44,0x1f1f22,0,.4,0);
+ tube(g,[0,.42,-.2],[0,.62,-.27],.018,blk);const bk=B(g,.46,.5,.06,0x26304f,0,.6,-.29,{r:.8});bk.rotation.x=-.1;
+ for(const sx of [-.27,.27]){tube(g,[sx,.44,-.1],[sx,.64,-.05],.015,blk);B(g,.06,.025,.26,0x1f1f22,sx,.64,-.03)}}
+function seat(p,x,z,rot){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;p.add(g);const fr=FRAME(),ply=wood('beech');
+ for(const sx of [-.2,.2]){tube(g,[sx,0,.19],[sx,.44,.19],.012,fr);tube(g,[sx,0,-.19],[sx,.44,-.19],.012,fr);tube(g,[sx,.44,-.19],[sx,.84,-.24],.012,fr);tube(g,[sx,.44,.19],[sx,.44,-.19],.011,fr);tube(g,[sx,.12,.19],[sx,.12,-.19],.009,fr);C(g,.015,.012,0x222222,sx,0,.19);C(g,.015,.012,0x222222,sx,0,-.19)}
+ tube(g,[-.2,.12,0],[.2,.12,0],.009,fr);tube(g,[-.2,.84,-.24],[.2,.84,-.24],.011,fr);
+ B(g,.42,.014,.4,ply,0,.455,0);
+ const back=M(g,new THREE.CylinderGeometry(.6,.6,.2,24,1,true,Math.PI-.35,.7),new THREE.MeshStandardMaterial({map:wood('beech').map,roughness:.45,side:THREE.DoubleSide}),0,.69,.37);back.rotation.x=.12;
+ return g}
+function plane(p,x,y,z,s,col,ry,rz=0){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.set(0,ry,rz);g.scale.setScalar(s);p.add(g);
+ const f=M(g,new THREE.CylinderGeometry(.035,.02,.7,14),mat(col),0,0,0);f.rotation.z=Math.PI/2;
+ B(g,.17,.012,.9,0xffffff,.04,.02,0);B(g,.08,.01,.3,0xffffff,-.32,0,0);B(g,.09,.11,.01,col,-.32,0,0);
+ const n=M(g,new THREE.ConeGeometry(.035,.08,14),mat(0x222222),.39,0,0);n.rotation.z=-Math.PI/2;B(g,.006,.2,.025,0x222222,.43,-.1,0);return g}
+function car(p,x,y,z,col){const g=new THREE.Group();g.position.set(x,y,z);p.add(g);B(g,.24,.04,.16,col,0,.03,0);B(g,.12,.012,.1,0x1B5E20,-.02,.07,0);B(g,.03,.03,.1,0x1565C0,.12,.05,0);
+ for(const [a,b] of [[.08,.095],[.08,-.095],[-.08,.095],[-.08,-.095]]){const w=M(g,new THREE.CylinderGeometry(.035,.035,.025,16),mat(0x222222),a,.035,b);w.rotation.x=Math.PI/2}return g}
+
+/* ---------- Robox kit-style builds ---------- */
+const KIT={y:'#F2BE16',g:'#B9BFC7',b:'#1F5BD6',o:'#F0861A',gn:'#2E9E44'};
+function perfCanvas(col){const c=canvas(32,32),g=c.getContext('2d');g.fillStyle=col;g.fillRect(0,0,32,32);g.fillStyle='rgba(20,20,20,.75)';g.beginPath();g.arc(16,16,6,0,7);g.fill();return c}
+const PM={};function bmat(col,ax){const k=col+ax;if(PM[k])return PM[k];const t=tex(perfCanvas(col),ax==='x'?[8,1]:ax==='y'?[1,8]:[8,8]);return PM[k]=new THREE.MeshStandardMaterial({map:t,roughness:.42,metalness:.3})}
+const bm=(p,ax,len,col,x,y,z,s=.016)=>M(p,new THREE.BoxGeometry(...(ax==='x'?[len,s,s]:ax==='y'?[s,len,s]:[s,s,len])),bmat(col,ax),x,y,z);
+let plateC;function plate(p,w,d,x=0,z=0,y=0){plateC=plateC||(()=>{const c=canvas(32,32),g=c.getContext('2d');g.fillStyle='#C5CAD1';g.fillRect(0,0,32,32);g.fillStyle='#6d737b';g.beginPath();g.arc(16,16,5,0,7);g.fill();return c})();const t=new THREE.CanvasTexture(plateC);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/.02,d/.02);return M(p,new THREE.BoxGeometry(w,.01,d),[mat(0x9aa0a8,{m:.4}),mat(0x9aa0a8,{m:.4}),new THREE.MeshStandardMaterial({map:t,metalness:.35,roughness:.45}),mat(0x9aa0a8),mat(0x9aa0a8),mat(0x9aa0a8)],x,y+.005,z)}
+function wheel(p,x,y,z,r=.034,w=.026,hub=0xF2BE16){const t=M(p,new THREE.CylinderGeometry(r,r,w,20),mat(0x161616,{r:.85}),x,y,z);t.rotation.x=Math.PI/2;const h=M(p,new THREE.CylinderGeometry(r*.55,r*.55,w+.004,14),mat(hub,{r:.35}),x,y,z);h.rotation.x=Math.PI/2}
+function camMod(p,x,y,z,ry=0){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;p.add(g);B(g,.03,.03,.03,0x1b1b1b,0,-.015,0,{r:.4});const l=M(g,new THREE.CylinderGeometry(.009,.009,.012,14),mat(0x111111,{m:.6,r:.2}),.019,0,0);l.rotation.z=Math.PI/2;SP(g,.006,0x6fb6ff,.026,0,0,{e:0x3f8cff,ei:.8});return g}
+function ultra(p,x,y,z){B(p,.006,.024,.05,0x1F5BD6,x,y-.012,z);for(const dz of [-.013,.013]){const c=M(p,new THREE.CylinderGeometry(.008,.008,.012,14),mat(0xd8dde3,{m:.9,r:.25}),x+.008,y,z+dz);c.rotation.z=Math.PI/2}}
+function pcb(p,x,y,z,w=.06,d=.045){B(p,w,.008,d,0x1E7B3A,x,y,z,{r:.4});B(p,w*.4,.006,d*.4,0x222222,x,y+.008,z);['#ff3b30','#34c759','#0a84ff'].forEach((c,i)=>SP(p,.003,c,x-w/2+.01+i*.012,y+.011,z+d/2-.008,{e:c,ei:1.2}))}
+let solarC;function solar(p,w,d,x,y,z,tilt=.35){solarC=solarC||(()=>{const c=canvas(128,96),g=c.getContext('2d');g.fillStyle='#173a7a';g.fillRect(0,0,128,96);g.strokeStyle='#9fb7e6';g.lineWidth=2;for(let i=0;i<=128;i+=21)g.strokeRect(i,0,21,96);for(let j=0;j<=96;j+=24){g.beginPath();g.moveTo(0,j);g.lineTo(128,j);g.stroke()}return c})();const m=M(p,new THREE.BoxGeometry(w,.006,d),[mat(0xaaaaaa),mat(0xaaaaaa),new THREE.MeshStandardMaterial({map:tex(solarC),metalness:.5,roughness:.25}),mat(0xaaaaaa),mat(0xaaaaaa),mat(0xaaaaaa)],x,y,z);m.rotation.z=tilt;return m}
+function tree(p,x,z,s=1){C(p,.006*s,.05*s,0x6d4c2f,x,0,z);SP(p,.032*s,0x3f9b3c,x,.065*s,z,{r:.8});SP(p,.024*s,0x52b04c,x+.012*s,.09*s,z,{r:.8})}
+function lamp(p,x,z,h=.13){C(p,.004,h,0x444a52,x,0,z,{m:.6});B(p,.03,.008,.012,0x444a52,x+.012,h,z);SP(p,.005,0xfff3c4,x+.02,h-.002,z,{e:0xfff1b0,ei:1.5})}
+function belt(p,len,x,y,z,frame=KIT.y,d=.08){B(p,len,.018,d,0x151515,x,y,z,{r:.6});for(const dx of [-len/2,len/2]){const r=M(p,new THREE.CylinderGeometry(.012,.012,d+.006,14),mat(0x9aa0a8,{m:.8,r:.3}),x+dx,y+.009,z);r.rotation.x=Math.PI/2}for(const dz of [-d/2-.01,d/2+.01])bm(p,'x',len,frame,x,y+.01,z+dz,.014);for(const dx of [-len/2+.02,len/2-.02])for(const dz of [-d/2-.01,d/2+.01])bm(p,'y',y,frame,x+dx,y/2,z+dz,.014)}
+function laptop(p,x,z,ry,cv){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;p.add(g);B(g,.15,.008,.1,0xc9ccd1,0,0,0,{m:.7,r:.3});const sc=new THREE.Group();sc.position.set(0,.008,-.05);sc.rotation.x=-.25;g.add(sc);B(sc,.15,.1,.005,0x2b2d31,0,0,0,{m:.5});const s=new THREE.Mesh(new THREE.PlaneGeometry(.138,.088),new THREE.MeshBasicMaterial({map:tex(cv)}));s.position.set(0,.05,.0031);sc.add(s)}
+function dashCanvas(){const c=canvas(256,160),g=c.getContext('2d');g.fillStyle='#1b2333';g.fillRect(0,0,256,160);g.strokeStyle='#4fd1ff';g.lineWidth=4;g.beginPath();[10,60,40,90,70,120,100].forEach((v,i)=>i?g.lineTo(20+i*35,140-v):g.moveTo(20,140-v));g.stroke();['#4fd1ff','#ffc20e','#34c759'].forEach((c,i)=>{g.fillStyle=c;g.fillRect(150+i*30,120-i*25,20,30+i*25)});return c}
+function fieldCanvas(){const c=canvas(256,160),g=c.getContext('2d');g.fillStyle='#e9eef5';g.fillRect(0,0,256,160);g.fillStyle='#3d8b3d';g.fillRect(30,20,196,120);g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.moveTo(50,40);for(let i=0;i<5;i++){g.lineTo(206,40+i*20);g.lineTo(206,50+i*20);g.lineTo(50,50+i*20);g.lineTo(50,60+i*20)}g.stroke();return c}
+function regoCanvas(){const c=canvas(256,256),g=c.getContext('2d');g.fillStyle='#9a9a98';g.fillRect(0,0,256,256);for(let i=0;i<1600;i++){const v=110+rnd()*90|0;g.fillStyle=`rgb(${v},${v},${v-4})`;g.fillRect(rnd()*256,rnd()*256,1+rnd()*3,1+rnd()*3)}for(let i=0;i<10;i++){g.strokeStyle='rgba(60,60,60,.35)';g.lineWidth=3;g.beginPath();g.arc(rnd()*256,rnd()*256,8+rnd()*18,0,7);g.stroke()}return c}
+function soilCanvas(){const c=canvas(256,256),g=c.getContext('2d');g.fillStyle='#6b4a2e';g.fillRect(0,0,256,256);for(let i=0;i<1400;i++){g.fillStyle=`rgba(${40+rnd()*60|0},${25+rnd()*35|0},${10+rnd()*20|0},.6)`;g.fillRect(rnd()*256,rnd()*256,2,2)}return c}
+function roadCanvas(curve){const c=canvas(512,350),g=c.getContext('2d');g.fillStyle='#dcdfe3';g.fillRect(0,0,512,350);g.strokeStyle='#1d1d1f';g.lineWidth=curve?26:0;if(curve){g.beginPath();g.moveTo(-10,250);g.bezierCurveTo(160,250,200,120,330,140);g.bezierCurveTo(440,160,470,300,520,300);g.stroke();g.fillStyle='#fff';for(let i=0;i<4;i++)g.fillRect(300+i*22,250,12,50)}return c}
+function roverBody(p,six,col,opt={}){const g=new THREE.Group();p.add(g);const xs=six?[-.1,0,.1]:[-.085,.085];
+ for(const x of xs)for(const z of [-.085,.085])wheel(g,x,.034,z,.034,.026,opt.hub??0xF2BE16);
+ if(six){for(const z of [-.06,.06]){tube(g,[-.1,.034,z],[-.04,.085,z],.006,bmat(KIT.y,'x'));tube(g,[-.04,.085,z],[0,.034,z],.006,bmat(KIT.y,'x'));tube(g,[-.04,.085,z],[.1,.034,z],.006,bmat(KIT.y,'x'))}}
+ plate(g,six?.24:.2,.12,0,0,.07);for(const z of [-.06,.06])bm(g,'x',six?.24:.2,col,0,.085,z);for(const x of [-(six?.12:.1),(six?.12:.1)])bm(g,'z',.12,col,x,.085,0);
+ pcb(g,-.02,.083,0,.07,.05);B(g,.05,.025,.04,0xd9dde2,-.02,.088,0,{t:.35,r:.1});
+ ultra(g,(six?.125:.105),.095,0);SP(g,.006,0xe6f3ff,(six?.125:.105),.075,-.045,{e:0xe6f3ff,ei:1.5});SP(g,.006,0xe6f3ff,(six?.125:.105),.075,.045,{e:0xe6f3ff,ei:1.5});
+ if(opt.mast!==false){bm(g,'y',opt.mast||.12,opt.mastCol||KIT.g,.06,.08+(opt.mast||.12)/2,0);camMod(g,.07,.1+(opt.mast||.12),0)}
+ return g}
+
+const CAPB=[
+ g=>{plate(g,.52,.34);belt(g,.36,.04,.07,.03);[[0xd62828,-.08],[0x1f5bd6,.02],[0x2e9e44,.11]].forEach(([c,x])=>B(g,.035,.035,.035,c,x,.08,.03,{r:.35}));
+  for(const x of [-.22,-.18])bm(g,'y',.3,KIT.o,x,.16,-.1,.018);bm(g,'x',.26,KIT.o,-.08,.3,-.1,.018);B(g,.05,.05,.04,0x222222,-.2,.22,-.125,{m:.4});bm(g,'y',.07,KIT.y,.03,.25,-.1,.012);B(g,.012,.035,.02,KIT.y,.015,.19,-.1);B(g,.012,.035,.02,KIT.y,.045,.19,-.1);
+  bm(g,'y',.18,KIT.g,.22,.1,-.13,.012);[[0xd62828,.19],[0xf2be16,.205],[0x2e9e44,.22]].forEach(([c,y])=>C(g,.012,.014,c,.22,y,-.13,{e:c,ei:.9}));
+  B(g,.12,.05,.09,KIT.y,.19,.01,.11);B(g,.035,.035,.035,0x1f5bd6,.17,.02,.11);B(g,.035,.035,.035,0x2e9e44,.21,.02,.11);pcb(g,-.18,.01,.11)},
+ g=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.6,.008,.4),[mat(0xcccccc),mat(0xcccccc),new THREE.MeshStandardMaterial({map:tex(roadCanvas(true)),roughness:.7}),mat(0xcccccc),mat(0xcccccc),mat(0xcccccc)]);m.position.y=.004;m.receiveShadow=true;g.add(m);
+  B(g,.1,.15,.08,0xc9ccd1,-.2,.008,-.13,{r:.6});B(g,.08,.21,.08,0xb7bbc1,-.08,.008,-.15,{r:.6});for(let i=0;i<3;i++)for(let k=0;k<2;k++)B(g,.016,.016,.003,0xffe9a8,-.22+k*.04,.05+i*.04,-.089,{e:0xffd66b,ei:.8});
+  tree(g,-.27,.02);tree(g,.0,-.16);tree(g,.27,-.06);lamp(g,-.12,.03);lamp(g,.1,-.08);
+  bm(g,'y',.15,KIT.g,.2,.083,.07,.012);B(g,.03,.07,.025,0x1b1b1b,.2,.13,.07);[[0xff3030,.185],[0xffc20e,.163],[0x22c55e,.141]].forEach(([c,y])=>SP(g,.008,c,.2,y,.084,{e:c,ei:y==.141?1.6:.25}));
+  C(g,.004,.2,0xf2f2f2,.24,.008,-.16);for(let i=0;i<3;i++){const b=B(g,.008,.07,.004,0xf2f2f2,.24,.2,-.15);b.geometry.translate(0,.035,0);b.position.y=.21;b.rotation.z=i*2.09}
+  solar(g,.09,.07,.1,.07,-.15,.35);bm(g,'y',.06,KIT.y,.1,.035,-.15,.01);
+  const r=roverBody(g,false,KIT.b,{mast:.05});r.scale.setScalar(.75);r.position.set(-.04,.008,.1);r.rotation.y=.35},
+ g=>{B(g,.56,.018,.4,0x5aa64a,0,0,0,{r:.8});B(g,.14,.1,.12,0xf3f0ea,-.14,.018,-.08,{r:.7});const rf=M(g,new THREE.CylinderGeometry(.09,.09,.17,3),mat(0xc0392b,{r:.6}),-.14,.15,-.08);rf.rotation.set(-Math.PI/2,0,Math.PI/2);rf.scale.set(1,1,.75);
+  solar(g,.07,.05,-.12,.17,-.06,-.5);B(g,.03,.05,.004,0x7a5534,-.14,.018,-.019);B(g,.025,.025,.004,0xffe08a,-.1,.06,-.019,{e:0xffd66b,ei:.7});
+  const soil=M(g,new THREE.BoxGeometry(.24,.02,.16),[mat(0x5b3b22),mat(0x5b3b22),new THREE.MeshStandardMaterial({map:tex(soilCanvas()),roughness:1}),mat(0x5b3b22),mat(0x5b3b22),mat(0x5b3b22)],.09,.028,.08);
+  for(let i=0;i<5;i++)for(let k=0;k<3;k++)SP(g,.016,0x3faa3a,.0+i*.045,.045,.035+k*.045,{r:.8});
+  for(const [x,z] of [[.2,-.16],[.26,-.16],[.2,-.1],[.26,-.1]])bm(g,'y',.12,KIT.y,x,.078,z,.012);B(g,.08,.07,.08,0x8fd0ff,.23,.14,-.13,{t:.55,r:.05});
+  tube(g,[.2,.14,-.1],[.2,.06,.0],.006,mat(0x1d1d1f));tube(g,[.2,.06,0],[-.03,.06,0],.006,mat(0x1d1d1f));C(g,.02,.04,0x1f5bd6,.24,.018,.02);
+  for(let i=0;i<7;i++)B(g,.006,.04,.006,0x8a6a42,-.27+i*.04,.018,.18);B(g,.26,.006,.006,0x8a6a42,-.15,.045,.18);
+  bm(g,'y',.2,KIT.g,-.25,.118,.1,.01);C(g,.02,.02,0xffffff,-.25,.22,.1);B(g,.03,.04,.03,0x1d1d1f,.06,.018,-.17);B(g,.02,.012,.004,0x7cf27c,.06,.045,-.154,{e:0x7cf27c,ei:.8})},
+ g=>{plate(g,.5,.34);belt(g,.34,.0,.09,-.02);for(const z of [-.12,.08])bm(g,'y',.26,KIT.y,-.05,.13,z,.018);bm(g,'z',.22,KIT.y,-.05,.26,-.02,.018);camMod(g,-.05,.235,-.02,0).rotation.z=-Math.PI/2;C(g,.02,.004,0x4fa3ff,-.05,.215,-.02,{e:0x4fa3ff,ei:1});
+  const bt=M(g,new THREE.CylinderGeometry(.014,.014,.07,14),mat(0xdff2ff,{t:.5,r:.05}),-.11,.116,-.02);bt.rotation.z=Math.PI/2;const cn=M(g,new THREE.CylinderGeometry(.013,.013,.035,16),mat(0xd0d4d8,{m:.9,r:.25}),-.02,.116,-.02);cn.rotation.x=Math.PI/2;M(g,new THREE.IcosahedronGeometry(.018,0),mat(0xffffff,{r:.9}),.07,.118,-.02);
+  [[0x2e9e44,.0],[0x1f5bd6,.1],[0xf2be16,.2]].forEach(([c,x])=>B(g,.085,.08,.08,c,x,.01,.11,{r:.5}));B(g,.05,.05,.05,0x222222,-.2,.01,-.02,{m:.4});pcb(g,-.2,.01,.11)},
+ g=>{B(g,.56,.022,.4,0x9a9a98,0,0,0,{r:1});const top=new THREE.Mesh(new THREE.PlaneGeometry(.55,.39),new THREE.MeshStandardMaterial({map:tex(regoCanvas()),roughness:1}));top.rotation.x=-Math.PI/2;top.position.y=.0225;g.add(top);
+  for(let i=0;i<6;i++){const rk=M(g,new THREE.DodecahedronGeometry(.02+rnd()*.025,0),mat(0x6f6f6c,{r:1}),-.24+rnd()*.48,.03,-.17+rnd()*.06+(i%2)*.28);rk.scale.y=.6}
+  const r=roverBody(g,true,KIT.g,{mast:.13,mastCol:'#E8E8E8'});r.position.y=.022;solar(r,.08,.06,-.06,.13,0,.4);const dish=M(r,new THREE.SphereGeometry(.03,16,8,0,Math.PI*2,0,Math.PI/2),mat(0xf2f2f2,{r:.3}),-.08,.14,.05);dish.rotation.x=Math.PI;dish.rotation.z=.5;C(r,.002,.12,0x222222,-.1,.09,-.05)},
+ g=>{B(g,.62,.008,.26,0x3a3d42,0,0,0,{r:.8});for(const z of [-.17,.17])B(g,.62,.016,.08,0x5aa64a,0,0,z,{r:.8});for(let i=0;i<5;i++)B(g,.06,.002,.008,0xffffff,-.24+i*.12,.008,0);for(let i=0;i<6;i++)B(g,.012,.012,.08,i%2?0x1d1d1f:0xf2be16,.18+i*.012,.008,.06);
+  lamp(g,-.2,-.17,.16);tree(g,.0,-.18);tree(g,.24,.18);
+  const r=roverBody(g,false,KIT.b,{mast:.1});r.position.set(-.05,.008,-.05);B(r,.12,.05,.1,KIT.y,-.03,.095,0,{r:.4});B(r,.05,.04,.045,0xc79a62,-.055,.11,-.022,{r:.9});B(r,.045,.035,.04,0xb98a54,-.005,.11,.025,{r:.9})},
+ g=>{B(g,.6,.022,.42,0x9a9a98,0,0,0,{r:1});const top=new THREE.Mesh(new THREE.PlaneGeometry(.59,.41),new THREE.MeshStandardMaterial({map:tex(regoCanvas()),roughness:1}));top.rotation.x=-Math.PI/2;top.position.y=.0225;g.add(top);
+  const r=roverBody(g,true,KIT.b,{mast:.08});r.position.set(-.06,.022,.02);solar(r,.08,.06,-.05,.12,0,.3);C(r,.004,.07,0x333333,-.1,.09,.04);C(r,.02,.004,0xffffff,-.1,.16,.04);const sc=B(r,.06,.004,.08,0xc9ccd1,.16,.03,0,{m:.6});sc.rotation.z=-.5;
+  [[0xd62828,.15,.12],[0xf2be16,.22,.05],[0x2bc4d6,.2,.15]].forEach(([c,x,z])=>{const rk=M(g,new THREE.DodecahedronGeometry(.022,0),mat(c,{r:.7}),x,.035,z);rk.scale.y=.6});
+  const dome=M(g,new THREE.SphereGeometry(.07,20,10,0,Math.PI*2,0,Math.PI/2),mat(0xdfe3e8,{m:.5,r:.3}),-.18,.022,-.13);B(g,.08,.045,.05,0xeceff2,-.06,.022,-.15,{r:.5});C(g,.003,.14,0x777777,-.25,.022,-.03);B(g,.05,.03,.002,0x1f5bd6,-.224,.13,-.03)},
+ g=>{plate(g,.6,.36);belt(g,.36,-.04,.085,.06,KIT.b);for(const x of [-.22,.14]){const gr=M(g,new THREE.CylinderGeometry(.025,.025,.008,16),mat(0xd62828,{r:.4}),x,.07,.11);gr.rotation.x=Math.PI/2}
+  [[0xd62828,-.14],[0xf2be16,-.07],[0x2e9e44,0],[0x1f5bd6,.07]].forEach(([c,x])=>B(g,.03,.03,.03,c,x,.095,.06,{r:.35}));
+  for(const x of [-.24,.0])bm(g,'y',.24,KIT.g,x,.12,-.04,.018);bm(g,'x',.26,KIT.y,-.12,.24,-.04,.018);camMod(g,-.1,.215,-.04).rotation.z=-Math.PI/2;C(g,.018,.004,0x4fa3ff,-.1,.195,-.04,{e:0x4fa3ff,ei:1});
+  const a=new THREE.Group();a.position.set(.2,.01,-.02);g.add(a);C(a,.04,.03,0x1f5bd6,0,0,0);C(a,.02,.05,KIT.y,0,.03,0);const s1=new THREE.Group();s1.position.y=.08;s1.rotation.z=.5;a.add(s1);B(s1,.03,.16,.03,0xF2BE16,0,0,0);const g1=M(s1,new THREE.CylinderGeometry(.022,.022,.035,16),mat(0xd62828),0,0,0);g1.rotation.x=Math.PI/2;
+  const s2=new THREE.Group();s2.position.y=.16;s2.rotation.z=1.4;s1.add(s2);B(s2,.025,.13,.025,0xF2BE16,0,0,0);const g2=M(s2,new THREE.CylinderGeometry(.018,.018,.03,16),mat(0xd62828),0,0,0);g2.rotation.x=Math.PI/2;B(s2,.012,.03,.035,0x1b1b1b,0,.14,0);B(g,.03,.03,.03,0x2e9e44,.06,.11,.06);
+  laptop(g,.2,.12,-.5,dashCanvas())},
+ g=>{const soil=M(g,new THREE.BoxGeometry(.6,.025,.4),[mat(0x5b3b22),mat(0x5b3b22),new THREE.MeshStandardMaterial({map:tex(soilCanvas()),roughness:1}),mat(0x5b3b22),mat(0x5b3b22),mat(0x5b3b22)],0,.0125,0);
+  for(let r=0;r<4;r++)for(let i=0;i<9;i++){const pl=M(g,new THREE.ConeGeometry(.012,.035,6),mat(0x4caf50,{r:.8}),-.26+i*.065,.04,-.13+r*.085);}
+  for(let i=0;i<9;i++)B(g,.008,.05,.008,0xd9b98a,-.28+i*.07,.025,-.19);B(g,.6,.008,.006,0xd9b98a,0,.065,-.19);B(g,.6,.008,.006,0xd9b98a,0,.045,-.19);
+  const r=roverBody(g,false,KIT.gn,{mast:.09});r.position.set(-.05,.025,.03);r.rotation.y=.3;C(r,.003,.08,0x333333,-.07,.1,0);C(r,.022,.006,0xffffff,-.07,.18,0);
+  laptop(g,.21,.12,-.6,fieldCanvas())}
+];
+const capGroups=[];
+function buildCapstones(){CAP.forEach((m,i)=>{const [tx,tz,dx,s]=m.p;const g=new THREE.Group();g.position.set(tx+dx,.75,tz);g.scale.setScalar(s);g.rotation.y=tz<5?Math.PI:0;g.userData.model=i;Z.collab.add(g);CAPB[i](g);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});capGroups.push(g)})}
+
+/* floor + walls */
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,8),new THREE.MeshStandardMaterial({map:tex(floorCanvas(),[20,13.33]),roughness:.22,envMapIntensity:.7}));floor.rotation.x=-Math.PI/2;floor.position.set(6,0,4);floor.receiveShadow=true;room.add(floor);
+const slab=new THREE.Mesh(new THREE.BoxGeometry(12.3,.15,8.3),mat(0x8d8a84));slab.position.set(6,-.076,4);room.add(slab);
+const wallCanvases={};
+function wall(c,w,x,z,ry,key){wallCanvases[key]=c;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,3.2),new THREE.MeshStandardMaterial({map:tex(c),roughness:.9}));m.position.set(x,1.6,z);m.rotation.y=ry;m.receiveShadow=true;room.add(m);return m}
+
+const patches={};
+const PATCH={robo:[9.0,11.8,.2,3.6],code:[.1,1.7,3.5,7.7],elec:[10.4,11.9,3.3,5.3],aero:[.1,3.0,.1,3.4],beam:[10.4,11.9,5.4,7.4],arts:[1.0,5.9,6.9,7.95],comm:[3.5,8.5,.05,1.6],fin:[8.6,10.1,6.9,7.95],cap:[6.9,8.4,7.2,7.95],store:[6.0,6.85,7.2,7.95]};
+for(const [id,[x0,x1,z0,z1]] of Object.entries(PATCH)){const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),new THREE.MeshBasicMaterial({color:ZM[id].col,transparent:true,opacity:.18,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set((x0+x1)/2,.004,(z0+z1)/2);Z[id].add(m);patches[id]=m}
+
+function build(){
+ wall(backWall(),12,6,0,0,'back');wall(leftWall(),8,0,4,Math.PI/2,'left');wall(rightWall(),8,12,4,-Math.PI/2,'right');wall(frontWall(),12,6,8,Math.PI,'front');
+ const white=0xF4F2EE,red=0xC8102E;
+ /* aero */
+ const A=Z.aero,net=new THREE.MeshBasicMaterial({map:tex(netCanvas(),[12,13]),transparent:true,side:THREE.DoubleSide,depthWrite:false});
+ for(const [x,z] of [[.2,.2],[2.6,.2],[.2,2.6],[2.6,2.6]])C(A,.03,2.6,0x37474F,x,0,z,{m:.5,r:.4});
+ [[1.4,.2,0,2.4],[1.4,2.6,0,2.4],[.2,1.4,Math.PI/2,2.4],[2.6,1.4,Math.PI/2,2.4]].forEach(([x,z,r,w])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,2.6),net);m.position.set(x,1.3,z);m.rotation.y=r;A.add(m)});
+ const top=new THREE.Mesh(new THREE.PlaneGeometry(2.4,2.4),net);top.rotation.x=Math.PI/2;top.position.set(1.4,2.6,1.4);A.add(top);
+ plane(A,1.4,1.4,1.4,1.1,0x0288D1,.6,.15);C(A,.15,.02,0x37474F,1.4,0,1.4);
+ B(A,2.4,.05,.55,wood('oak'),1.4,.72,3.05);for(const x of [.25,2.55])for(const z of [2.82,3.28])B(A,.05,.72,.05,0x555555,x,0,z);
+ const wt=B(A,.9,.25,.3,0x90A4AE,.8,.77,3.05,{t:.55,r:.1});B(A,.12,.25,.3,0x37474F,.3,.77,3.05);plane(A,.85,.9,3.05,.25,0xFFC20E,0);
+ plane(A,1.8,.82,3.0,.55,0xE53935,.3);B(A,.3,.02,.4,0x2E7D32,2.3,.77,3.05);
+ /* hanging aircraft */
+ for(const [x,y,z,s,c,r] of [[4.4,2.65,4.9,1.2,0x0288D1,.4],[6.9,2.75,4.4,1.5,0xC8102E,-.6],[5.8,2.55,6.1,1.0,0xFFC20E,2.2]]){plane(Z.collab,x,y,z,s,c,r);C(Z.collab,.004,3.2-y,0x888888,x,y,z)}
+ /* comm */
+ const K=Z.comm;B(K,4.8,.3,1.4,wood('oak'),6,0,.8);B(K,4.8,.04,.06,0xFFC20E,6,.3,1.47);
+ B(K,2.0,1.2,.08,0x111111,6,1.2,.06,{r:.3});const scr=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.07),new THREE.MeshStandardMaterial({map:tex(screenCanvas()),emissive:0xffffff,emissiveMap:null,emissiveIntensity:.0,roughness:.4}));scr.material.emissiveMap=scr.material.map;scr.material.emissiveIntensity=.55;scr.position.set(6,1.8,.105);K.add(scr);
+ B(K,.55,1.05,.4,red,7.7,.3,.95);B(K,.6,.04,.45,0x222222,7.7,1.35,.95);C(K,.008,.25,0x222222,7.6,1.39,.85);
+ for(const x of [3.75,8.25])B(K,.28,.45,.25,0x222222,x,.3,.25);
+ /* robo */
+ const R=Z.robo;B(R,2.4,.02,2.4,0xffffff,10.4,0,1.5);const am=new THREE.Mesh(new THREE.PlaneGeometry(2.4,2.4),new THREE.MeshStandardMaterial({map:tex(arenaCanvas()),roughness:.8}));am.rotation.x=-Math.PI/2;am.position.set(10.4,.022,1.5);am.receiveShadow=true;R.add(am);
+ for(const [w,d,x,z] of [[2.5,.05,10.4,.27],[2.5,.05,10.4,2.73],[.05,2.5,9.17,1.5],[.05,2.5,11.63,1.5]])B(R,w,.1,d,0xC8102E,x,0,z);
+ R.userData.cars=[car(R,0,.022,0,0xFFC20E),car(R,0,.022,0,0x1E88E5)];
+ car(R,10.0,.022,1.1,0xE53935).rotation.y=.7;
+ const dog=new THREE.Group();dog.position.set(10.9,.022,2.05);dog.rotation.y=-2.3;R.add(dog);B(dog,.48,.14,.2,0xE8EAED,0,.28,0);B(dog,.15,.12,.15,0x37474F,.29,.34,0);SP(dog,.025,0x29D3F0,.37,.4,.04,{e:0x29D3F0,ei:.8});SP(dog,.025,0x29D3F0,.37,.4,-.04,{e:0x29D3F0,ei:.8});
+ for(const [a,b] of [[.17,.08],[.17,-.08],[-.17,.08],[-.17,-.08]]){C(dog,.022,.15,0x37474F,a,.14,b);C(dog,.018,.15,0x555555,a+.03,0,b);SP(dog,.03,0xC8102E,a,.28,b)}
+ B(R,1.4,.04,.6,wood('light'),10.0,.72,3.25);for(const x of [9.35,10.65])for(const z of [3.0,3.5])B(R,.04,.72,.04,0x555555,x,0,z);
+ B(R,.55,.34,.03,0x111111,9.75,.95,3.45);const ms=new THREE.Mesh(new THREE.PlaneGeometry(.5,.3),new THREE.MeshBasicMaterial({map:tex(monCanvas(2))}));ms.position.set(9.75,1.12,3.432);ms.rotation.y=Math.PI;R.add(ms);
+ // camera tripod
+ for(let i=0;i<3;i++){const l=M(R,new THREE.CylinderGeometry(.008,.008,.42,8),mat(0x222222),9.35+Math.cos(i*2.1)*.06,.95,3.2+Math.sin(i*2.1)*.06);l.rotation.set(Math.sin(i*2.1)*.15,0,-Math.cos(i*2.1)*.15)}B(R,.1,.06,.06,0x222222,9.35,1.15,3.2);
+ const arm=new THREE.Group();arm.position.set(10.4,.76,3.2);R.add(arm);C(arm,.08,.05,0x37474F,0,0,0);C(arm,.04,.12,0xFFC20E,0,.05,0);
+ const s1=new THREE.Group();s1.position.y=.17;s1.rotation.z=-.5;arm.add(s1);B(s1,.05,.26,.05,0xFFC20E,0,0,0);SP(s1,.04,0x37474F,0,0,0);
+ const s2=new THREE.Group();s2.position.y=.26;s2.rotation.z=1.5;s1.add(s2);B(s2,.04,.22,.04,0xFFC20E,0,0,0);SP(s2,.035,0x37474F,0,0,0);B(s2,.08,.03,.02,0x222222,0,.22,.02);B(s2,.08,.03,.02,0x222222,0,.22,-.02);
+ stool(R,9.6,3.9);stool(R,10.25,3.9);
+ /* code */
+ const D=Z.code;B(D,.7,.04,4.0,wood('light'),.45,.72,5.6);B(D,.65,.68,4.0,0xE9E6E0,.45,0,5.6);
+ for(let i=0;i<8;i++){const z=3.85+i*.5;B(D,.04,.32,.5,0x111111,.3,.95,z);const s=new THREE.Mesh(new THREE.PlaneGeometry(.46,.28),new THREE.MeshBasicMaterial({map:tex(monCanvas(i))}));s.position.set(.33,1.11,z);s.rotation.y=Math.PI/2;D.add(s);B(D,.04,.2,.04,0x333333,.3,.76,z);B(D,.15,.015,.38,0x333333,.58,.76,z);chair(D,1.15,z,-Math.PI/2)}
+ /* elec */
+ const E=Z.elec;B(E,.7,.04,2.0,wood('light'),11.55,.86,4.3);B(E,.65,.82,2.0,0x00897B,11.55,0,4.3);B(E,.5,.3,2.0,0xB0BEC5,11.65,2.1,4.3,{m:.5,r:.35});
+ for(let i=0;i<4;i++){const z=3.55+i*.5;B(E,.15,.08,.12,0x263238,11.45,.9,z);C(E,.006,.2,0xbbbbbb,11.45,.98,z+.05);B(E,.08,.03,.14,0xFFC20E,11.7,.9,z-.12);B(E,.14,.01,.2,0xffffff,11.3,.9,z-.05);stool(E,10.85,z,0x00897B)}
+ B(E,.25,.18,.3,0x37474F,11.7,.9,5.15);
+ const hs=new THREE.Group();hs.position.set(11.45,.9,3.35);E.add(hs);B(hs,.3,.18,.3,0xFFF3E0,0,0,0);const roof=M(hs,new THREE.ConeGeometry(.24,.14,4),mat(0xC8102E),0,.25,0);roof.rotation.y=Math.PI/4;SP(hs,.02,0x00E676,.16,.12,0,{e:0x00E676,ei:1});SP(hs,.02,0xFFC20E,.16,.06,.08,{e:0xFFC20E,ei:1});
+ /* beam */
+ const F=Z.beam;B(F,.7,.04,1.9,wood('light'),11.55,.86,6.4);B(F,.65,.82,1.9,0x7CB342,11.55,0,6.4);
+ C(F,.08,.03,0x263238,11.55,.9,5.75);B(F,.05,.3,.05,0x263238,11.62,.93,5.75);C(F,.025,.16,0x37474F,11.5,1.1,5.75);
+ B(F,.35,.1,.6,0xEDEDED,11.55,.9,6.4);for(let i=0;i<6;i++)SP(F,.07,0x43A047,11.48+(i%2)*.14,1.08,6.18+Math.floor(i/2)*.22);
+ const bug=new THREE.Group();bug.position.set(11.5,.9,7.0);F.add(bug);const sh=M(bug,new THREE.SphereGeometry(.08,16,10,0,Math.PI*2,0,Math.PI/2),mat(0x7CB342),0,.04,0);for(let i=0;i<6;i++){const l=M(bug,new THREE.CylinderGeometry(.005,.005,.12,6),mat(0x222222),(i%3-1)*.05,.03,(i<3?1:-1)*.07);l.rotation.x=(i<3?1:-1)*1.0}
+ C(F,.05,.02,0x9E9E9E,11.7,.9,7.15);C(F,.035,.02,0xFFC20E,11.62,.92,7.15);
+ stool(F,10.85,5.9,0x7CB342);stool(F,10.85,6.5,0x7CB342);stool(F,10.85,7.1,0x7CB342);
+ /* arts / maker */
+ const AR=Z.arts;B(AR,4.9,.04,.6,wood('light'),3.45,.86,7.65);B(AR,4.9,.82,.58,0xFB8C00,3.45,0,7.66);
+ const peg=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.0,.03),[mat(0x8d6e4c),mat(0x8d6e4c),mat(0x8d6e4c),mat(0x8d6e4c),mat(0x8d6e4c),new THREE.MeshStandardMaterial({map:tex(pegCanvas())})]);peg.rotation.y=Math.PI;peg.position.set(2.2,1.8,7.97);AR.add(peg);
+ for(let i=0;i<3;i++){const x=4.0+i*.68;B(AR,.45,.08,.45,0x263238,x,.9,7.65);for(const dx of [-.2,.2])B(AR,.03,.45,.03,0x263238,x+dx,.98,7.75);B(AR,.45,.03,.03,0x263238,x,1.42,7.75);B(AR,.3,.01,.3,0x90A4AE,x,1.0,7.62);B(AR,.08,.08,.08,[0xC8102E,0x1E88E5,0xFFC20E][i],x,1.01,7.62)}
+ for(let i=0;i<6;i++)C(AR,.04,.12,[0xC8102E,0x1565C0,0x2E7D32,0xFFC20E,0x6A1B9A,0xEF6C00][i],1.35+i*.12,.9,7.55);
+ for(let i=0;i<4;i++)B(AR,.3,.02+i*.01,.22,[0xFFCDD2,0xBBDEFB,0xC8E6C9,0xFFF9C4][i],2.35,.9+i*.025,7.6);B(AR,.6,.005,.45,0x2E7D32,3.0,.9,7.6);
+ /* store */
+ const ST=Z.store;B(ST,.8,2.0,.45,0xECEFF1,6.42,0,7.72);const bc=[0x1E88E5,0xFFC20E,0xE53935,0x00897B,0x7CB342];for(let r=0;r<5;r++)for(let k=0;k<3;k++)B(ST,.22,.22,.36,bc[(r+k)%5],6.17+k*.25,.12+r*.37,7.66);
+ /* capstone */
+ const CP=Z.cap,glass=mat(0xcfe8ff,{t:.18,r:.05});B(CP,1.5,2.0,.45,wood('walnut'),7.65,0,7.75);B(CP,1.42,1.6,.02,glass,7.65,.3,7.52);
+ for(let r=0;r<3;r++)B(CP,1.4,.02,.4,0xffffff,7.65,.75+r*.48,7.76,{e:0xffffff,ei:.25});
+ car(CP,7.3,.77,7.75,0x7CB342);const hm=new THREE.Group();hm.position.set(7.95,.77,7.75);CP.add(hm);B(hm,.2,.14,.2,0xFFF3E0,0,0,0);M(hm,new THREE.ConeGeometry(.16,.12,4),mat(0x1565C0),0,.2,0).rotation.y=Math.PI/4;
+ C(CP,.05,.04,0xB8860B,7.4,1.25,7.75,{m:.8,r:.25});C(CP,.015,.12,0xB8860B,7.4,1.29,7.75,{m:.8,r:.25});C(CP,.06,.1,0xD4AF37,7.4,1.41,7.75,{m:.9,r:.2},.03);plane(CP,7.95,1.35,7.75,.3,0xC8102E,0);
+ /* fin */
+ const FN=Z.fin;B(FN,1.5,1.0,.55,0xD81B60,9.35,0,7.5);B(FN,1.6,.04,.62,white,9.35,1.0,7.5);B(FN,.18,.06,.25,0x263238,9.1,1.04,7.4);B(FN,.12,.16,.01,0x263238,9.6,1.04,7.35);
+ C(FN,.07,.16,0xdddddd,9.85,1.04,7.45,{t:.5});for(let i=0;i<5;i++)C(FN,.035,.008,0xFFC20E,9.85,1.05+i*.01,7.45,{m:.6});
+ B(FN,1.3,.03,.3,0xffffff,9.35,1.45,7.85);for(let i=0;i<6;i++)B(FN,.12,.14+(i%3)*.04,.12,[0xE53935,0x1E88E5,0xFFC20E,0x43A047,0xFB8C00,0x8E24AA][i],8.8+i*.21,1.48,7.85);
+ const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.25),new THREE.MeshBasicMaterial({map:tex(signCanvas('MINI BANK & MARKET','#AD1457'))}));sg.position.set(9.35,2.6,7.97);sg.rotation.y=Math.PI;FN.add(sg);
+ /* collab tables */
+ const CL=Z.collab;for(const x of [3.4,5.6,7.8])for(const z of [4.2,5.9]){B(CL,1.8,.03,.9,wood('beech'),x,.72,z);const st=FRAME();B(CL,1.6,.015,.5,st,x,.5,z);for(const dz of [-.25,.25])B(CL,1.6,.12,.015,st,x,.5,z+dz);
+  for(const dx of [-.84,.84])for(const dz of [-.39,.39])B(CL,.045,.7,.045,st,x+dx,0,z+dz);for(const dz of [-.39,.39])B(CL,1.64,.07,.025,st,x,.62,z+dz);for(const dx of [-.84,.84])B(CL,.025,.07,.74,st,x+dx,.62,z);
+  const cols=[0xC8102E,0xFFC20E,0x1E88E5];[-.6,0,.6].forEach((dx,i)=>{seat(CL,x+dx,z-.66,0);seat(CL,x+dx,z+.66,Math.PI)})}
+ buildCapstones();
+ /* door, safety */
+ const door=B(room,1.2,2.2,.06,wood('walnut'),11.0,0,7.96);B(room,1.3,2.26,.05,0xEDEDED,11.0,0,7.98);C(room,.015,.14,CHROME(),10.55,1.0,7.9).rotation.z=Math.PI/2;B(room,.2,.8,.065,0xcfe8ff,11.3,1.1,7.96,{t:.6});B(room,.4,.15,.04,0x2E7D32,11.0,2.35,7.97,{e:0x2E7D32,ei:.6});
+ C(room,.08,.5,0xD32F2F,10.15,0,7.85);C(room,.03,.1,0x222222,10.15,.5,7.85);B(room,.3,.25,.1,0x2E7D32,10.15,1.4,7.94);B(room,.12,.03,.11,0xffffff,10.15,1.51,7.94);B(room,.03,.12,.11,0xffffff,10.15,1.47,7.94);
+ /* grid ceiling with LED panels and AC diffusers, seen from inside only */
+ {const c=canvas(1200,800),g=c.getContext('2d');g.fillStyle='#F2F2F0';g.fillRect(0,0,1200,800);g.strokeStyle='#c9cbce';g.lineWidth=3;for(let x=0;x<=1200;x+=60){g.beginPath();g.moveTo(x,0);g.lineTo(x,800);g.stroke()}for(let y=0;y<=800;y+=60){g.beginPath();g.moveTo(0,y);g.lineTo(1200,y);g.stroke()}
+  for(const x of [150,390,630,870,1080])for(const y of [150,390,630]){g.fillStyle='#ffffff';g.fillRect(x+2,y+2,56,56);g.strokeStyle='#bfc2c6';g.strokeRect(x+2,y+2,56,56)}
+  for(const [x,y] of [[270,270],[750,270],[270,510],[750,510],[990,390]]){g.fillStyle='#d9dcdf';g.fillRect(x+4,y+4,52,52);g.strokeStyle='#8c9096';g.lineWidth=2;for(let k=10;k<50;k+=8)g.strokeRect(x+k/2+4,y+k/2+4,52-k,52-k)}
+  const cm=new THREE.MeshStandardMaterial({map:tex(c),emissive:0xffffff,emissiveIntensity:.08,roughness:.9});cm.emissiveMap=cm.map;const ceil=new THREE.Mesh(new THREE.PlaneGeometry(12,8),cm);ceil.rotation.x=Math.PI/2;ceil.position.set(6,3.2,4);room.add(ceil);ceilMesh=ceil}
+ {const cl=new THREE.Group();cl.position.set(11.97,2.55,7.6);cl.rotation.y=-Math.PI/2;room.add(cl);const r=M(cl,new THREE.CylinderGeometry(.17,.17,.04,40),mat(0x1E3A8A,{r:.3}),0,0,0);r.rotation.x=Math.PI/2;const f=M(cl,new THREE.CircleGeometry(.15,40),mat(0xffffff),0,0,.021);
+  for(let k=0;k<12;k++)B(cl,.008,.025,.005,0x111111,Math.sin(k*Math.PI/6)*.13,Math.cos(k*Math.PI/6)*.13-.0125,.024);const h1=B(cl,.008,.09,.004,0x111111,0,0,.026);h1.rotation.z=-2.1;const h2=B(cl,.006,.12,.004,0x111111,0,0,.028);h2.rotation.z=.4}
+ /* zone signs */
+ labels=new THREE.Group();room.add(labels);
+ ZONES.forEach(z=>{const c=signCanvas(z.name,z.col),t=tex(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false}));sp.scale.set(1.7,.3,1);sp.position.set(z.c[0],z.id==='collab'?3.1:2.95,z.c[1]);sp.renderOrder=10;sp.userData.zone=z.id;labels.add(sp)});
+ /* wall previews */
+ const info={back:['Back wall · 12 m','Red feature centre with the lab title over the interactive panel, the communication corner, Aeromodelling forces-of-flight on the left and Robotics & AI with a neural network on the right.'],left:['Left wall · 8 m','The 8-step learning journey runs along the top. Below it: a Python code panel with a flowchart above the coding desks, and a flight-path graphic in the aero corner.'],right:['Right wall · 8 m','Robotic-arm graphic beside the arena, the Electronics & IoT circuit panel above the soldering bench, and the BEAM panel with its four parts.'],front:['Front wall · 12 m','Design thinking band and Arts & Crafts panel over the maker counter, the capstone steps above the showcase, Kit Store, and Smart Money beside the door.']};
+ $('#walls').innerHTML=['back','left','right','front'].map(k=>`<figure class="wall" style="margin:0;--ar:${wallCanvases[k].width}/${wallCanvases[k].height}"><img alt="${esc(info[k][0])} wallpaper" src="${wallCanvases[k].toDataURL('image/jpeg',.82)}"><div><h3>${esc(info[k][0])}</h3><p>${esc(info[k][1])}</p></div></figure>`).join('');
+}
+let labels,ceilMesh;
+
+/* ---------- camera ---------- */
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const VIEWS={over:[V(9.5,10.5,11.5),V(0,0,0)],top:[V(0,17,.01),V(0,0,0)],walk:[V(4.6,1.6,3.4),V(-1,1.1,-2)]};
+let anim=null;
+function fly(p,t,ms=1000){if(matchMedia('(prefers-reduced-motion:reduce)').matches){camera.position.copy(p);controls.target.copy(t);return}const p0=camera.position.clone(),t0=controls.target.clone(),st=performance.now();anim=n=>{const k=Math.min(1,(n-st)/ms),e=k<.5?4*k*k*k:1-((-2*k+2)**3)/2;camera.position.lerpVectors(p0,p,e);controls.target.lerpVectors(t0,t,e);if(k>=1)anim=null}}
+function goZone(id){sel=id;showInfo(id);for(const [k,m] of Object.entries(patches))m.material.opacity=k===id?.5:.18;const z=ZM[id];const c=V(z.c[0]-6,.6,z.c[1]-4);fly(c.clone().add(V(...z.o)),c)}
+zl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)goZone(b.dataset.z)});
+function goCap(i){showCap(i);for(const m of Object.values(patches))m.material.opacity=.18;const g=capGroups[i],c=g.getWorldPosition(new THREE.Vector3()),f=g.rotation.y?-1:1,s=g.scale.x;c.y+=.08;fly(c.clone().add(V(.25*s,.55*s,f*.85*s)),c)}
+$('#clist').addEventListener('click',e=>{const b=e.target.closest('button');if(b)goCap(+b.dataset.c)});
+$('#caps').addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(!b)return;stage.scrollIntoView({behavior:'smooth',block:'center'});goCap(+b.dataset.go)});
+$('#bTables').onclick=()=>fly(V(-.4,2.3,3.4),V(-.4,.75,1.05));
+$('#bFull').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await stage.requestFullscreen()}catch(e){$('#bFull').textContent='Full screen not allowed here'}};
+document.addEventListener('fullscreenchange',()=>{$('#bFull').textContent=document.fullscreenElement?'Exit full screen':'Full screen'});
+$('#bOver').onclick=()=>fly(...VIEWS.over);$('#bTop').onclick=()=>fly(...VIEWS.top);$('#bWalk').onclick=()=>fly(...VIEWS.walk);
+$('#bLab').onclick=e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);labels.visible=on};
+$('#bRot').onclick=e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);controls.autoRotate=on;controls.autoRotateSpeed=.8};
+
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);
+ for(const h of ray.intersectObjects(room.children,true)){if(!h.object.visible)continue;let o=h.object;while(o&&o.userData.model==null&&!o.userData.zone)o=o.parent;if(o){o.userData.model!=null?goCap(o.userData.model):goZone(o.userData.zone);return}}});
+
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(stage);
+
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function loop(n){requestAnimationFrame(loop);if(anim)anim(n);
+ const cars=Z.robo.userData.cars;if(cars){const tt=reduce?0:n/26000;cars.forEach((c,i)=>{const u=(tt+i*.5)%1,[x,z]=TRK(u),[x2,z2]=TRK((u+.002)%1);c.position.x=10.4+x;c.position.z=1.5+z;c.rotation.y=Math.atan2(-(z2-z),x2-x)})}
+ if(labels){const wp=new THREE.Vector3();for(const sp of labels.children){sp.getWorldPosition(wp);sp.material.opacity=Math.min(1,Math.max(0,(camera.position.distanceTo(wp)-2.5)/2.5))}}
+ controls.update();renderer.render(scene,camera)}
+
+(async()=>{try{await Promise.race([document.fonts.load('800 40px Archivo'),new Promise(r=>setTimeout(r,2500))]);await document.fonts.load('600 40px Archivo')}catch(e){}
+ build();camera.position.copy(VIEWS.over[0]);controls.target.copy(VIEWS.over[1]);size();$('#load').remove();requestAnimationFrame(loop)})();
+}
+</script>
+</body>
+</html>
